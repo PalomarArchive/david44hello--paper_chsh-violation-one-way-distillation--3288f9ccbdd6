@@ -2,6 +2,7 @@
 
 **Author:** Dave Goel  
 **Version:** v1.06 (December 13, 2026)  
+**Zenodo DOI (all versions):** [10.5281/zenodo.25166295](https://doi.org/10.5281/zenodo.25166295)  
 
 ## Overview
 
