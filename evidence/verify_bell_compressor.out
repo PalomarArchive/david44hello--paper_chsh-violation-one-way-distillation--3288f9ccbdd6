@@ -1,0 +1,3 @@
+SHA256 e647a6764bd44d2dd37e12588de2059a690848deefbc52ce1cab35787a709ff3
+PASS seed 20261213 tolerance 2e-12 paths 45, Bell tests 256, strict gains 128
+Exit status 0

@@ -1,0 +1,1458 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,array}
+\usepackage[margin=1in]{geometry}
+\usepackage[section]{placeins}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,patterns}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+
+\makeatletter
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{6pt plus 2pt minus 1pt}{-0.5em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\hypersetup{
+  pdftitle={Every Strict CHSH Violation Certifies Linear-Rate One-Way Distillation for Memoryless Devices},
+  pdfauthor={Dave Goel}
+}
+
+% Semantic figure palette (sample_figures.md: Red = ruled-out/defeated, Grey = open, Green = certified)
+\definecolor{ruledPrior}{RGB}{240,178,174}
+\definecolor{ruledNow}{RGB}{198,42,42}
+\definecolor{unknownG}{RGB}{214,218,224}
+\definecolor{provedPrior}{RGB}{172,226,182}
+\definecolor{provedMid}{RGB}{110,192,132}
+\definecolor{provedNow}{RGB}{26,134,68}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\sign}{sign}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+
+\title[CHSH Violation Certifies Distillation for Memoryless Devices]{Every Strict CHSH Violation Certifies Linear-Rate One-Way Distillation for Memoryless Devices}
+\author{Dave Goel}
+\subjclass[2020]{Primary 81P45; Secondary 81P40, 81P15, 94A40}
+\keywords{CHSH inequality, entanglement distillation, one-way LOCC, adaptive quantum sources, Gaussian channels, device-memory attacks}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize First version: December 13, 2026. This version: December 13, 2026.
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+Every strict violation of the Clauser--Horne--Shimony--Holt (CHSH) inequality is known to certify two-way distillable entanglement for independent copies, yet adaptive non-i.i.d.\ rate bounds vanish across the weak-violation gap between $2$ and roughly $2.2$. For separated-site measurement devices whose effects on each arriving system are fixed by public classical history (with no hidden cross-round memory), we prove that every strict CHSH violation certifies linear-rate, strictly one-way (feedback-free) entanglement distillation against arbitrary correlated, sequentially adaptive finite-dimensional sources with no common dimension bound. Acceptance with distillation failure has exponentially small probability, and accepted outputs are exponentially close to Bell pairs decoupled from any reference and transcript. We also establish matching $\Theta(\delta^{-1/2})$ dimension and query bounds for reflection compression at gap $\delta > 0$, certify explicit few-excitation witnesses inside the gap, and prove explicit private-memory attacks: one private bit defeats certification below $1+\sqrt{2}$ with separable storage, while logarithmically many bits mimic ideal $2\sqrt{2}$ statistics with no linear-rate Bell yield.
+\end{abstract}
+
+% =========================================================================
+\section{Introduction}\label{sec:intro}
+% =========================================================================
+
+Certifying operationally distillable entanglement from observed Bell violations without trusting the source state or its Hilbert-space dimension sits at the intersection of nonlocality, quantum Shannon theory, and cryptographic verification. In the asymptotic i.i.d.\ regime, Masanes \cite{Mas06} proved that every bipartite state violating the Clauser--Horne--Shimony--Holt (CHSH) inequality is two-way distillable, in sharp contrast to higher-alphabet Bell inequalities violated by bound entangled states \cite{VB14}. Beyond i.i.d.\ sources, Arnon-Friedman and Bancal \cite{AFB19} introduced operational device-independent entanglement certification for sequentially adaptive non-i.i.d.\ sources via the entropy accumulation theorem \cite{DFR20} and a tight bound on the conditional von Neumann entropy $H(\hat{A}_i|\hat{B}_i)$ of the unmeasured round-$i$ systems $\hat{A}_i\hat{B}_i$ given the CHSH score \cite[Lemma~5, Eq.~(4), p.~9; Fig.~3, p.~10]{AFB19}.
+
+Because CHSH-violating states can have nonnegative conditional entropy up to $S_* \approx 2.206$, the conditional-entropy route yields zero certified rate across the entire weak-violation interval $2 < S \le S_* \approx 2.206$. Specifically, the Bell-diagonal family with independent $X,Z$ error rate $p = \frac{1}{2} - \frac{S}{4\sqrt{2}}$ and spectrum $((1-p)^2, p(1-p), p(1-p), p^2)$ satisfies $H(\hat{A}_i|\hat{B}_i) = 2h_2(p) - 1$ (where $h_2(p) = -p\log_2 p - (1-p)\log_2(1-p)$ is the base-$2$ binary entropy), matching the tight bound of \cite[Lemma~5, Eq.~(4) and \S4.2, Eq.~(13), pp.~9, 17]{AFB19}. In Section~5 (\emph{``Tightness of our result''}, p.~22), Arnon-Friedman and Bancal highlight this gap explicitly:
+\begin{quote}
+\emph{``Considering other proof techniques is crucial in order to achieve a result in which there is positive certified distillable entanglement regime whenever a violation of the CHSH inequality is being detected. \dots\ However, for the CHSH inequality this is not the case~\cite{Mas06}: bound entangled states cannot violate the CHSH inequality. Hence, asymptotically, one should be able to certify distillable entanglement for any violation.''}
+\end{quote}
+
+This paper closes the analogous weak-violation gap within our explicit public-history-fixed separated-site measurement model, upgrading certification across the entire interval $S \in (2, 2\sqrt{2}]$ (where \cite{AFB19} certified state-dependent linear-rate one-way distillability only for $S > S_*$) to a \emph{universal linear-rate floor for strictly one-way} ($A \to B$, zero reverse feedback) entanglement distillation against arbitrary correlated, sequentially adaptive finite-dimensional sources with no common dimension bound (with a single basis-free circuit when coherent controlled-reflection access is available; see the Model Summary below). Because single-copy coherent information is nonpositive across $2 < S \le S_* \approx 2.206$ on the independent-$X,Z$ Bell-diagonal family above (and across $2 < S \lesssim 2.115$ on two-qubit Werner states), strictly one-way distillation arbitrarily close to $S = 2$ cannot arise from single-copy hashing; instead, multi-copy superadditivity realized by embedding a virtual bosonic mode into symmetric multi-copy qubit pairs via flagged Bell measurements resolves this obstruction uniformly across all finite local dimensions. At the same time, we prove explicit private-classical-memory attack bounds showing why excluding hidden cross-round device memory is strictly necessary for black-box certification of retained states. Figure~\ref{fig:timeline} displays the historical progression to scale (with the private-memory converse plotted separately in Figure~\ref{fig:memory-nogo}), and Table~\ref{tab:comparison} summarizes the main comparison against prior work.
+
+% fig1_timeline.tex — Page-2 Pure 3-Row Chronological BEFORE -> AFTER Progression on [2, 2*sqrt(2)]
+% Uses colors: ruledPrior, unknownG, provedPrior, provedNow
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Horizontal coordinate mapping: S in [1.80, 2.90] -> x in [0, 10.45cm] (scale 9.5cm per unit S)
+  % Key exact values:
+  %   1.80 -> 0.000, 2.00 -> 1.900, 2.15666 -> 3.388, 2.19089 -> 3.713,
+  %   2.20602 -> 3.857, 2.82843 -> 9.770, 2.90 -> 10.450
+
+  \def\barH{0.78}
+  \def\yOne{3.54}
+  \def\yTwo{2.36}
+  \def\yThree{0.76}
+
+  % Top shared 2-row legend — generous spacing, centered cleanly inside \textwidth
+  \begin{scope}[shift={(0.20, 5.08)}]
+    \draw[fill=provedPrior, draw=black!50, thin] (0.00,-0.11) rectangle (0.28,0.11);
+    \node[anchor=west, font=\scriptsize] at (0.35,0.00) {Prior certified / distillable};
+    \draw[fill=provedNow, draw=black!70, thin] (4.85,-0.11) rectangle (5.13,0.11);
+    \node[anchor=west, font=\scriptsize] at (5.20,0.00) {\textbf{This paper}: certified strict 1-way};
+  \end{scope}
+  \begin{scope}[shift={(0.20, 4.72)}]
+    \draw[fill=unknownG, draw=black!50, thin] (0.00,-0.11) rectangle (0.28,0.11);
+    \node[anchor=west, font=\scriptsize] at (0.35,0.00) {Open gap};
+    \draw[fill=ruledPrior, draw=black!50, thin] (4.85,-0.11) rectangle (5.13,0.11);
+    \node[anchor=west, font=\scriptsize] at (5.20,0.00) {Classical ($S\le 2$) or $>2\sqrt{2}$};
+  \end{scope}
+
+  % ---------- ROW 1: Masanes 2006 (BEFORE) ----------
+  \fill[ruledPrior]  (0.000,\yOne) rectangle (1.900,\yOne+\barH);
+  \fill[provedPrior] (1.900,\yOne) rectangle (9.770,\yOne+\barH);
+  \fill[ruledPrior]  (9.770,\yOne) rectangle (10.450,\yOne+\barH);
+  \draw[black!80] (0.000,\yOne) rectangle (10.450,\yOne+\barH);
+  \node[anchor=east, align=right, font=\scriptsize] at (-0.22,\yOne+0.39) {%
+    \textbf{Masanes 2006} \cite{Mas06}\\
+    i.i.d.\ copies, 2-way LOCC%
+  };
+  \node[font=\scriptsize, text=black!85] at (0.95,\yOne+0.39) {Classical};
+  \node[font=\scriptsize, text=black!90] at (5.835,\yOne+0.39) {2-way distillable (i.i.d.\ only; adaptive \& 1-way open)};
+
+  % ---------- ROW 2: Arnon-Friedman & Bancal 2019 (BEFORE) ----------
+  \fill[ruledPrior]  (0.000,\yTwo) rectangle (1.900,\yTwo+\barH);
+  \fill[unknownG]    (1.900,\yTwo) rectangle (3.857,\yTwo+\barH);
+  \fill[provedPrior] (3.857,\yTwo) rectangle (9.770,\yTwo+\barH);
+  \fill[ruledPrior]  (9.770,\yTwo) rectangle (10.450,\yTwo+\barH);
+  \draw[black!80] (0.000,\yTwo) rectangle (10.450,\yTwo+\barH);
+  \node[anchor=east, align=right, font=\scriptsize] at (-0.22,\yTwo+0.39) {%
+    \textbf{Arnon-Friedman}\\
+    \textbf{\& Bancal 2019} \cite{AFB19}\\
+    Adaptive non-i.i.d.\ (EAT)%
+  };
+  \node[font=\scriptsize, text=black!85] at (0.95,\yTwo+0.39) {Classical};
+  \node[font=\fontsize{6.6}{7.4}\selectfont\bfseries, text=black!85, align=center] at (2.88,\yTwo+0.39) {Open gap\\[-1pt]{\fontsize{5.4}{6.2}\selectfont\mdseries $H(\hat{A}|\hat{B})\ge 0$}};
+  \node[font=\scriptsize, text=black!90, align=center] at (6.81,\yTwo+0.39) {%
+    State-dependent linear-rate 1-way\\[-1pt]
+    via EAT ($S > S_* \approx 2.206$)%
+  };
+
+  % ---------- ROW 3: This paper (AFTER — Thm. 1.1) ----------
+  \fill[ruledPrior] (0.000,\yThree) rectangle (1.900,\yThree+\barH);
+  \fill[provedNow]  (1.900,\yThree) rectangle (9.770,\yThree+\barH);
+  \fill[ruledPrior] (9.770,\yThree) rectangle (10.450,\yThree+\barH);
+  \draw[black!80] (0.000,\yThree) rectangle (10.450,\yThree+\barH);
+  \node[anchor=east, align=right, font=\scriptsize] at (-0.22,\yThree+0.39) {%
+    \textbf{This paper (Thm.~\ref{thm:adaptive})}\\
+    Adaptive, \textbf{strict 1-way},\\
+    memoryless devices%
+  };
+  \node[font=\scriptsize, text=black!85] at (0.95,\yThree+0.39) {Classical};
+  \node[font=\scriptsize\bfseries, text=white, align=center] at (6.81,\yThree+0.39) {%
+    Universal strict 1-way rate floor\\[-1pt]
+    linear rate for \emph{every} $S \in (2, 2\sqrt{2}]$%
+  };
+  \node[font=\tiny\bfseries, text=white, align=center] at (2.60,\yThree+0.39) {Gap\\[-1pt]closed};
+
+  % Explicit Fock-pair witness markers & callouts — BOTH strictly inside (2, S_*), ZERO line crossings!
+  \filldraw[fill=white, draw=black, thick] (3.388,\yThree+0.56) circle (2.3pt);
+  \filldraw[fill=white, draw=black, thick] (3.713,\yThree+0.22) circle (2.3pt);
+  % {5,16} (2.157) cleanly ABOVE Row 3, strictly between x = 1.900 and x = 3.857
+  \node[anchor=center, font=\tiny, inner sep=1pt] (w516) at (2.82,\yThree+1.16) {$\{5,16\}$ ($2.157$)};
+  \draw[-stealth, thin, black] (3.12,\yThree+1.04) -- (3.36,\yThree+0.64);
+  % {0,1} (2.191) cleanly BELOW Row 3, strictly between x = 1.900 and x = 3.857
+  \node[anchor=center, font=\tiny, inner sep=1pt] (w01) at (2.82,\yThree-0.36) {$\{0,1\}$ ($2.191$)};
+  \draw[-stealth, thin, black] (3.22,\yThree-0.24) -- (3.66,\yThree+0.14);
+
+  % ---------- Vertical guide lines (S=2, S_*, 2*sqrt(2)) ----------
+  \draw[line width=1.4pt, black] (1.900,0.00) -- (1.900,\yOne+\barH+0.12);
+  \draw[line width=1.4pt, black] (9.770,0.00) -- (9.770,\yOne+\barH+0.12);
+  \draw[thin, densely dashed, black!60] (3.857,0.00) -- (3.857,\yThree);
+  \draw[thin, densely dashed, black!60] (3.857,\yThree+\barH) -- (3.857,\yTwo);
+
+  % ---------- Bottom shared CHSH score axis (only named mathematical landmarks) ----------
+  \draw[thick] (0.000,0.00) -- (10.450,0.00);
+  \foreach \xpos/\lbl in {
+    1.900/{$2$},
+    3.857/{$S_*\!\approx\!2.206$},
+    9.770/{$2\sqrt{2}$}
+  }{
+    \draw[thick] (\xpos,0.08) -- (\xpos,-0.08);
+    \node[below, font=\scriptsize] at (\xpos,-0.08) {\lbl};
+  }
+  \node[below, font=\footnotesize\bfseries] at (5.225,-0.54) {CHSH score $S$};
+\end{tikzpicture}
+\caption{Chronological progression across the CHSH interval $S \in [2, 2\sqrt{2}]$, to scale. Solid green denotes certified or distillable regimes (pale: prior work; bold: this paper), grey denotes the weak-violation gap $2 < S \le S_* \approx 2.206$ where the positive hashing-rate bound $\max(0, 1 - 2h_2(p))$ of \cite{AFB19} vanishes (i.e., $1 - 2h_2(p) \le 0$), and pale red denotes classical or supra-quantum scores ($S \le 2$ or $S > 2\sqrt{2}$). Theorem~\ref{thm:adaptive} certifies the entire interval $2 < S \le 2\sqrt{2}$, closing the prior weak-violation gap $2 < S \le S_*$, with universal linear-rate strictly one-way distillation under public-history-fixed memoryless devices (white dots mark the compressed-score thresholds of the explicit Fock witnesses $\{5,16\}$ and $\{0,1\}$ in \S\ref{sec:finite-inputs}, giving an explicit adaptive rate at observed score $2.16$; the complementary private-memory converse of Theorem~\ref{thm:nogo} is plotted separately in Figure~\ref{fig:memory-nogo}).}
+\label{fig:timeline}
+\end{figure}
+
+\FloatBarrier
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{6.05cm}>{\raggedright\arraybackslash}p{6.00cm}@{}}
+\toprule
+\textbf{Axis} & \textbf{Prior work} & \textbf{This paper} \\
+\midrule
+CHSH score regime (adaptive) &
+  Arnon-Friedman--Bancal \cite{AFB19}: state-dependent linear-rate 1-way certified for $S > S_* \approx 2.206$; zero rate on $2 < S \le S_*$. Masanes \cite{Mas06}: all $S > 2$ in i.i.d.\ two-way setting only. &
+  \textbf{Every threshold $2 + \delta \in (2, 2\sqrt{2})$} certified against correlated adaptive sources (\S\ref{sec:adaptive}); explicit Fock witnesses at compressed $S \ge 2.157$ and $2.191$ (\S\ref{sec:finite-inputs}). \\
+\addlinespace[3pt]
+Communication \& universality &
+  Takagi et al.\ \cite{Tak+26} (Prop.~3, App.~B.3.f) \& Tirone et al.\ \cite{Tir+26}: optimal rates for all unknown i.i.d.\ states in fixed dim, needing $o(n)$ backward $B\to A$ bits or 2-way LOCC; Douglas--Mghirbi \cite{DM26}: forward, dim-uniform single-copy extraction on value-one games near perfect play. &
+  \textbf{Strictly one-way ($A\to B$, zero reverse feedback)}, source- and dimension-independent universal positive rate floor under a CHSH promise (Model Summary; \S\S\ref{sec:compound}--\ref{sec:adaptive}). \\
+\addlinespace[3pt]
+Local dimension dependence &
+  Postselection \cite{CKR09} and universal/compound distillation \cite{BJ14,Tak+26,Tir+26} incur dimension-dependent factors. &
+  \textbf{Arbitrary finite local dimensions, no common bound}: optimal $D = 2L+1 = \Theta(\delta^{-1/2})$ compression (\S\ref{sec:compression}) before Christandl--K\"onig--Renner postselection \cite{CKR09}. \\
+\addlinespace[3pt]
+Gaussian channel witness &
+  Ahmed et al.\ \cite{Ahm+26} and Yu \cite{Yu26a,Yu26b}: positive coherent information proved for \emph{individual} known channels (input may depend on channel). &
+  \textbf{Single common finite-energy input} across the entire CHSH-induced Gaussian channel family (\S\ref{sec:oscillator}) + explicit finite-block diamond transfer (\S\ref{sec:transfer}). \\
+\addlinespace[3pt]
+Hidden device memory &
+  Barrett--Colbeck--Kent \cite{BCK13} and Tan \cite{Tan23}: cryptographic key leakage and intra-protocol memory attacks in QKD. &
+  \textbf{Fixed $4\times 2$ dims (\S\ref{sec:nogo}):} $k$ private bits defeat $S < 2\sqrt{2} - \frac{2\sqrt{2}-2}{k+1}$ ($1$ bit: $<1+\sqrt{2}$, separable storage); $\lceil\log_2 N\rceil$ bits match ideal $2\sqrt{2}$ law with exp.\ small overlap. \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{Summary of prior benchmarks versus the results established in this paper (all positive adaptive claims hold under the public-history-fixed separated-site measurement model specified in the Model Summary below and \S\ref{sec:adaptive-model}).}
+\label{tab:comparison}
+\end{table}
+
+\begin{center}
+\setlength{\fboxsep}{7pt}
+\fbox{\parbox{0.94\textwidth}{\footnotesize
+\textbf{Model Summary (Certification vs.\ Implementation vs.\ Device Memory).}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\setlength{\leftmargin}{1.2em}
+\item \emph{Source:} Arbitrary correlated, sequentially adaptive finite-dimensional quantum source (with arbitrary quantum memory and no common local dimension bound).
+\item \emph{Measurement devices (\S\ref{sec:adaptive-model}):} Separated sites whose binary effects on each arriving system are fixed by the available public classical history---\textbf{no hidden cross-round device memory (classical or quantum)} and no later access to stored systems.
+\item \emph{Certification guarantee:} Uses only classical CHSH test statistics; the local compression maps witnessing distillability exist mathematically for the actual public-history measurement realization (no black-box reconstruction of unknown measurements from classical statistics is claimed).
+\item \emph{Basis-free extraction implementation:} Requires coherent controlled-reflection calls to the stored sites' reflections at the corresponding history, yielding one fixed feedback-free ($A \to B$) circuit (and zero feedback during testing as well when Alice's interface uses only her local history and Bob's only local and forward-available data).
+\end{itemize}
+}}
+\end{center}
+\medskip
+
+\subsection{Main results}
+We state our four main theorems below; precise model definitions and full proofs appear in Sections~\ref{sec:compression}--\ref{sec:nogo} and Appendices~\ref{app:integer}--\ref{app:outer}.
+
+\begin{theorem}[Adaptive certification and strict one-way distillation; \S\ref{sec:adaptive}, App.~\ref{app:outer}]\label{thm:adaptive}
+Fix any strict CHSH violation gap $0 < \delta < 2\sqrt{2} - 2$. Consider $4n$ sequential bipartite emissions from an arbitrary correlated, sequentially adaptive finite-dimensional source measured by separated-site public-history-fixed binary devices with no hidden cross-round memory (\S\ref{sec:adaptive-model}), of which a uniformly random half ($2n$ rounds) are tested with independent uniform inputs and accepted when the empirical CHSH average satisfies $T \ge 2 + \delta$. Then there exist constants $r_\gamma, b_\gamma > 0$ depending only on $\delta$ (with $\gamma = \delta/4$, $L = \lceil 2\pi/\sqrt{\delta}\rceil$, and $D = 2L+1$; $r_\gamma$ is explicit in \S\ref{sec:compound}, while \S\ref{sec:compound} yields an existential $b_\gamma$ and onset length and Proposition~\ref{prop:outer} in Appendix~\ref{app:outer} supplies a fully explicit finite-length replacement) and a strictly one-way ($A \to B$, zero reverse feedback) LOCC procedure on the $2n$ stored pairs---composing the local compression channels of Lemma~\ref{lem:compression} for the realized public-history measurements with a fixed post-compression protocol depending only on $\delta$ and $n$, independent of the source strategy---targeting $\Phi$, a tensor product of $\lfloor r_\gamma n \rfloor$ Bell pairs, such that for all sufficiently large $n$,
+\[
+  \Pr(\mathrm{accept})\,(1 - F_{\mathrm{acc}})
+  \le (4n+1)^2 e^{-n\delta^2/2048}
+  + \binom{2n + D^4 - 1}{2n}\bigl(e^{-n\delta^2/512} + e^{-b_\gamma n}\bigr),
+\]
+where $F_{\mathrm{acc}}$ is the average squared fidelity (overlap) with $\Phi$ conditioned on acceptance (and the left-hand side is $0$ if $\Pr(\mathrm{accept}) = 0$). In particular, the accepted subnormalized state is exponentially close in trace distance to $\Phi$ tensored with its original purifying reference and public transcript, uniformly over all source strategies and all finite local Hilbert-space dimensions. The same guarantee holds symmetrically in the $B \to A$ direction.
+\end{theorem}
+
+\begin{theorem}[Private classical device memory no-go; \S\ref{sec:nogo}]\label{thm:nogo}
+Consider $N$ sequential arrivals ($N$ even) with a uniformly random half tested, where only Alice's test device is enlarged by a private classical memory register recording bits from earlier tested systems (no initial shared entanglement, no quantum device memory, and fixed local input dimensions $4 \times 2$ for every $N$):
+\begin{enumerate}
+\item For every integer $k \ge 1$, there is an explicit strategy using at most $k$ private classical bits that passes any fixed CHSH threshold
+\[
+  s < 2\sqrt{2} - \frac{2\sqrt{2} - 2}{k+1}
+\]
+with probability $1 - \exp(-\Omega_{k,s}(N))$ while leaving a \emph{separable} stored state on every public transcript of positive probability. In particular, a single private bit ($k=1$) defeats black-box certification below $1 + \sqrt{2} \approx 2.4142$.
+\item For any sequence $k(N) \to \infty$ with $k(N) = o(N)$ (for instance, $k(N) = \lceil\log_2 N\rceil$), a second strategy using at most $k(N)$ private classical bits reproduces the \emph{exact} test transcript distribution of independent ideal Bell pairs (CHSH expectation $2\sqrt{2}$), yet after any LOCC protocol on the stored systems and public transcript the average overlap with $\lfloor r N \rfloor$ Bell pairs is exponentially small for every fixed $r > 0$ (and likewise conditionally on any acceptance event whose probability is bounded below by a positive constant).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Optimal $\Theta(\delta^{-1/2})$ basis-free local compression; \S\ref{sec:compression}]\label{thm:compression}
+For every integer $L \ge 1$, setting $D = 2L + 1$ and $c_D = \cos(\pi/(D+1))$, there exists a fixed pair of Hermitian contractions $(B_0, B_1)$ on $\CC^D$ such that for every pair of reflections $(A_0, A_1)$ on any finite-dimensional Hilbert space there is a trace-preserving local channel $\mathcal{E}$ satisfying the exact pullback identity $\mathcal{E}^*(B_x) = c_D A_x$ ($x \in \{0,1\}$). Given coherent controlled-reflection access, a single feedback-free circuit implements $\mathcal{E}$ using at most $2L$ controlled calls. Conversely, for any fixed pair of contractions on $\CC^D$ achieving common contrast $c \ge 1 - \varepsilon$ ($0 < \varepsilon \le 1/64$) over all reflection pairs, both the register dimension and the worst-case controlled-oracle query count obey matching lower bounds $D \ge \pi / (4\arccos(1-\varepsilon))$ and $q \ge 3 / (32\pi\sqrt{\varepsilon})$---hence $\Omega(\delta^{-1/2})$ to preserve CHSH violation strictly above $2$ across all $S \ge 2 + \delta$.
+\end{theorem}
+
+\begin{theorem}[Certified low-energy witnesses inside the weak-violation regime; \S\ref{sec:finite-inputs}, Apps.~\ref{app:integer}--\ref{app:outer}]\label{thm:witnesses}
+Inside the weak-violation interval $2 < S \le S_* \approx 2.206$, two explicit low-energy common Fock-pair purifications $\sqrt{p}|0,m\rangle + \sqrt{1-p}|1,m+d\rangle$ certify uniform positive coherent information across the entire corresponding CHSH-induced Gaussian channel continuum:
+\begin{enumerate}
+\item $\{m, m+d\} = \{0,1\}$ with $p = 1/3$ (mean photon number $2/3$): $I_c > 1/500$ nats for every compressed CHSH score $S \ge \sqrt{24/5} \approx 2.191$;
+\item $\{m, m+d\} = \{5,16\}$ with $p = 1/2$ (mean photon number $21/2$): $I_c > 1/1000$ nats for every compressed CHSH score $S \ge \sqrt{200/43} \approx 2.157$.
+\end{enumerate}
+Combined with an explicit true-channel Fock cutoff ($K = 384$) and block parameter ($M = 10^{44}$) in \S\ref{sec:finite-inputs} together with the general-threshold adaptive bound (Proposition~\ref{prop:general-thresholds}) and Proposition~\ref{prop:outer}, an observed CHSH threshold of $2.16$ admits an explicit analytical adaptive yield of $\lfloor 10^{-48} n \rfloor$ Bell pairs per $4n$ arrivals ($2.5 \times 10^{-49}$ per arrival) with joint acceptance-and-failure probability at most $\exp(-n/10^{146})$ for all $n \ge 10^{160}$.
+\end{theorem}
+
+\begin{remark}[Directed-interval certification]
+Both continuum bounds in Theorem~\ref{thm:witnesses} are certified across all $280$ covering grid channels by an exact integer/rational verifier (shared dyadic core; Appendix~\ref{app:integer}) together with an independent $72$-digit outward-rounded decimal verifier, with every decimal enclosure strictly nested inside the corresponding integer enclosure (the accompanying deterministic Python verification scripts and archived outputs are deposited alongside this paper on Zenodo and GitHub).
+\end{remark}
+
+\subsection{Side-by-side comparison with \texorpdfstring{\cite{AFB19}}{[AFB19]} and relation to prior art}\label{sec:prior-art}
+
+Because Theorem~\ref{thm:nogo} proves that hidden cross-round classical memory inside one measurement device (even $\lceil\log_2 N\rceil$ private bits inaccessible to the verifier) can reproduce the exact ideal $2\sqrt{2}$ CHSH transcript law while leaving exponentially small Bell overlap in isolated storage, it is essential to compare the device and retained-state models of \cite{AFB19} and \S\ref{sec:adaptive} side by side:
+\begin{itemize}
+\item In \cite[\S2.2.1, pp.~5--6]{AFB19}, the source produces sequential systems $\varphi_i$ that may depend on all previous classical test choices, inputs, and outputs; the measurement devices share no initial entanglement with each other and have no further access to unmeasured stored registers $\hat{A}_i\hat{B}_i$ after round~$i$. In \cite[Fig.~1(d), p.~7]{AFB19}, \emph{``the actions of the measurement devices can depend on the classical information of the previous rounds: the values $x_1, y_1, a_1, b_1$ as well as the knowledge that $\varphi_2, \varphi_3$ were not measured,''} and in \cite[\S4.1.3, Eq.~(10), p.~15]{AFB19}, the EAT channel $\mathcal{N}_i : R_{i-1} \to R_i \hat{A}_i \hat{B}_i A_i B_i C_i D_i X_i Y_i W_i$ explicitly allows $R_i$ as internal memory for the devices (with $R_{i-1}$ including $\varphi_i$ \emph{``as well as any other information kept by the measurement devices,''} while the certified bipartition $\hat{A}$ vs.\ $\hat{B}ABXYTW$ on p.~7 excludes $R_n$).
+\item \emph{Relation to \S\ref{sec:nogo}:} In our Theorem~\ref{thm:nogo}, the source plants a fresh secret classical bit in Alice's arriving system, retains a copy, and uses that bit to phase-mask later pairs while Alice's test device uses its private $k$-bit buffer to apply $Z_{\mathrm{P}}^b$ (where $Z_{\mathrm{P}}$ denotes the Pauli~$Z$ matrix) on tested pairs, erasing each bit upon storage. This construction lies outside the reduction of \cite[\S4.1.1, Eq.~(5) and Lemma~9, pp.~13--14, 23]{AFB19} if their round-$i$ binary measurement effects act on the arriving pair alone and are fixed by the available public history. Because \cite{AFB19}'s text explicitly permits device memory in $R_{i-1}$, we do not adjudicate here whether their analysis excludes the \S\ref{sec:nogo} construction.
+\item In \S\ref{sec:adaptive-model}, we state our device restriction explicitly and without ambiguity: the source may hold arbitrary quantum memory and adapt to all prior public real test data, while each arriving system is measured by local binary effects fixed by the available public classical history, with \emph{no hidden classical or quantum cross-round carryover inside the measurement devices}. Thus Theorem~\ref{thm:adaptive} resolves the analogous weak-violation gap $2 < S \lesssim 2.2$ in this explicit public-history-fixed separated-site measurement model (see also composable and multipartite certification follow-ups \cite{BWB25,PW25}, as well as the related entanglement--nonlocality interplay study \cite{ZZM24}).
+\end{itemize}
+
+\paragraph{Universal distillation and nonlocal-game extraction}
+Recent universal entanglement distillation theorems achieve optimal rates for unknown i.i.d.\ states in fixed finite dimension using sublinear tomography and adaptive two-way LOCC \cite{Tak+26,Tir+26} or non-entangling operations \cite{LRT26}, while one-way protocols for almost-i.i.d.\ sources remain state-aware \cite{Dat26} (see also one-shot and limited-communication studies \cite{CW26,Pol26}). As noted in \cite[Prop.~3 and App.~B.3.f, p.~26]{Tak+26}, even universally achieving the one-way rate via tomography requires $o(n)$ bits of backward communication from Bob to Alice and fixed finite dimension. Separately, Douglas and Mghirbi \cite[Thm.~7.7, pp.~52--53]{DM26} already give a dimension-uniform strictly forward protocol with coherent measurement access: for certain value-one nonlocal games without a perfect finite-dimensional strategy and sufficiently small loss, Alice uses sacrificed i.i.d.\ copies to select a decoder that extracts a fixed target from one retained copy (expressly distinguishing original-state extraction from post-test certification \cite[pp.~2--3]{DM26}). Ordinary CHSH has quantum game value strictly below one; here the promise is any strict CHSH violation and the guarantee is linear yield on retained pairs against an adaptive source under the stated device restrictions. For $\mathrm{CHSH}(n)$, Mghirbi and Douglas \cite[Thm.~E]{MD26} bound entropy and entanglement of formation near optimal bias, while the corresponding order of mixed-state distillable entanglement remains a separate question \cite[Remark~3.3 and \S18]{DM26}.
+
+\paragraph{Bosonic transfer and underlying primitives}
+In bosonic quantum Shannon theory, Ahmed et al.\ \cite[Thms.~5--6]{Ahm+26} and Yu \cite[Lemmas~1--2]{Yu26a} (see also \cite{Yu26b}) establish fixed-excitation transfer and reflected-signal positive coherent information for \emph{individual} known channels, leaving open the quantifier swap needed to fix a single sender input and interface across an entire unknown family of arbitrary-dimensional states without reverse feedback. Our path-compression register (\S\ref{sec:compression}) connects structurally to Jordan's lemma and alternating-reflection primitives \cite{MW05,LC19}; our deterministic flagged Bell interface (\S\ref{sec:bell}) builds on teleportation simulation \cite{BDSW96} and teleportation stretching \cite{PLOB17}; and our outer coding builds on compound one-way distillation \cite[Prop.~18]{BJ14} and state merging \cite{HOW07,BBJ13}.
+
+\paragraph{Device memory and relation to DIQKD}
+Our private-memory no-go (\S\ref{sec:nogo}) contrasts with the cryptographic device-reuse memory attacks of Barrett, Colbeck, and Kent \cite{BCK13} and intra-protocol memory analyses of Tan \cite{Tan23}. Finally, in contrast with device-independent quantum key distribution---where Farkas et al.\ \cite{Far+21} and Zhang \cite{Zha26b} exhibit CHSH-violating correlations lacking secret key (resolving IQOQI Open Quantum Problem~32.M in the negative), while Wooltorton, Brown, and Colbeck \cite{WBC24} obtain near-perfect key arbitrarily close to $S=2$ using additional correlation structure---our theorem establishes a uniform positive lower bound across all compatible sources for a coherent quantum task (aligning with two-way distillability \cite{Mas06,Zha26a} and CHSH activation \cite{Zha+20}, and distinct from quantum-input or gate-certification models \cite{Bus12,Bra+13,Sek+18}).
+
+\subsection{Conventions, explicit vs.\ practical constants, and organization}\label{sec:conventions}
+Throughout Sections~\ref{sec:oscillator}--\ref{sec:finite-inputs} and Appendices~\ref{app:integer}--\ref{app:outer}, $\log$ denotes the \emph{natural logarithm} ($\ln$) and $h_{\mathrm{bin}}(q) = -q\log q - (1-q)\log(1-q)$ denotes binary entropy in nats, matching the explicit $\ln 2$ conversions to bits in Section~\ref{sec:compound} and Appendix~\ref{app:outer}; base-$2$ logarithms and base-$2$ binary entropy are always written $\log_2$ and $h_2$.
+
+The general inner-code parameters (support bound $B$, Fock cutoff $K$, and block parameter $M$ in Sections~\ref{sec:oscillator}--\ref{sec:compound}) are explicit towers of exponentials in $1/\delta$, and in Section~\ref{sec:adaptive} the outer compound code from \cite{BJ14} is existential (supplying neither a numerical outer error exponent $b_\gamma$ nor an explicit onset length). Appendix~\ref{app:outer} removes that unspecified onset via finite-length minimax Haar decoupling, yielding at observed score $2.16$ the explicit parameters $M = 10^{44}$ (block length $2\cdot 10^{44}$), yield $\lfloor 10^{-48} n \rfloor$ Bell pairs per $4n$ arrivals ($2.5\times 10^{-49}$ per arrival), and error at most $\exp(-n/10^{146})$ for $n \ge 10^{160}$---all explicit sufficient analytical bounds, far above practical block lengths.
+
+The remainder of the paper proceeds along one self-contained chain: Section~\ref{sec:compression} constructs the $\Theta(\delta^{-1/2})$ local path-compression register and proves matching dimension and query lower bounds; Section~\ref{sec:bell} introduces the deterministic flagged Bell-measurement instrument; Section~\ref{sec:oscillator} proves the uniform finite-energy oscillator witness via half-disk harmonic measure; Section~\ref{sec:transfer} proves the explicit finite-block diamond-norm transfer bound; Section~\ref{sec:compound} derives the universal strict one-way protocol for compound sources; Section~\ref{sec:adaptive} lifts this to adaptive sources via post-compression postselection \cite{CKR09} and a hidden-mock martingale; Section~\ref{sec:finite-inputs} certifies the two low-energy Fock-pair witnesses inside the weak-violation gap; Section~\ref{sec:nogo} proves the private-classical-memory attack bounds; and Section~\ref{sec:discussion} discusses implications and states three concrete open questions. Appendix~\ref{app:integer} details the exact integer/rational enclosures and binomial radical cancellation, and Appendix~\ref{app:outer} proves the explicit finite-length outer decoupling bound.
+
+% =========================================================================
+\section{A fixed local register for two unknown reflections}\label{sec:compression}
+% =========================================================================
+
+A \emph{reflection} is a Hermitian unitary operator. A binary measurement with outcomes $\pm 1$ has a Hermitian contraction $A$ as its signed observable and effects $(I \pm A)/2$. For existence arguments one may replace any two contractions $(A_0, A_1)$ on a Hilbert space $\mathcal{H}$ by reflections on $\mathcal{H} \oplus \mathcal{H}$ using the common embedding $\mathcal{H} \hookrightarrow \mathcal{H}\oplus \mathcal{H}$ into the first summand and, separately for $x \in \{0,1\}$, the reflection
+\[
+  \begin{pmatrix} A_x & \sqrt{I - A_x^2} \\ \sqrt{I - A_x^2} & -A_x \end{pmatrix},
+\]
+whose square is the identity by functional calculus. This dilation gives a mathematical local channel; implementing it from classical measurement outcomes alone is not assumed.
+
+\begin{lemma}[Compression lemma]\label{lem:compression}
+Fix an integer $L \ge 1$, put $D = 2L + 1$, and set $c_D = \cos(\pi/(D+1))$. There exist two fixed Hermitian contractions $B_0, B_1$ on $\CC^D$ such that for every pair of reflections $(A_0, A_1)$ on a common Hilbert space there is a trace-preserving local channel $\mathcal{E}$ into $\CC^D$ satisfying
+\begin{equation}\label{eq:pullback}
+  \mathcal{E}^*(B_x) = c_D A_x, \qquad x \in \{0,1\}.
+\end{equation}
+With coherent controlled applications of the reflections $A_0, A_1$, the same circuit implements $\mathcal{E}$ using at most $2L$ controlled calls. The controls require coherent access to the reflections with their signs fixed by the measurement convention.
+\end{lemma}
+
+\begin{proof}
+Index an orthonormal basis of $\CC^D$ by the empty word $\varnothing$ together with all alternating binary words over $\{0,1\}$ of lengths $1$ through $L$. Join a word $w$ to $wx$ by an edge of color $x \in \{0,1\}$ whenever appending $x$ yields another alternating word of length at most $L$. The two arms emanating from $\varnothing$ form a path on $D$ vertices with strictly alternating edge colors; label the vertices $w_1, \dots, w_D$ in path order. Define $U_w$ inductively by $U_\varnothing = I$ and the right-to-left word-product convention $U_{wx} = U_w A_x$ (so that applying letters of $w$ from right to left applies the rightmost letter $A_x$ first to a vector $\psi$, ensuring $U_w^\dagger U_{wx} = A_x$). Distinct words may represent identical operators.
+
+Define $B_x$ on $\CC^D$ to swap the two endpoints of every edge of color $x$ and to vanish on unmatched vertices; the edges of a given color are disjoint, so $B_0, B_1$ are Hermitian contractions. Put
+\[
+  \nu_j = \sqrt{\frac{2}{D+1}}\sin\!\left(\frac{\pi j}{D+1}\right), \qquad
+  V\psi = \sum_{j=1}^D \nu_j\, |j\rangle \otimes U_{w_j}\psi.
+\]
+By the double-angle identity, $\sum_{j=1}^D \nu_j^2 = 1$, so $V$ is an isometry. To implement $\mathcal{E}(\cdot) = \Tr_{\mathrm{orig}}(V (\cdot) V^\dagger)$ coherently, prepare the index register in $\sum_{j=1}^D \nu_j |j\rangle$, apply the letters of $w_j$ from right to left across $L$ steps (using at most one controlled call to $A_0$ and one to $A_1$ per step, conditioned on the corresponding letter being present), and discard the original system.
+
+Along each edge $\{w, wx\}$ of color $x$, the two orientations contribute $U_w^\dagger U_{wx} = A_x$ and $U_{wx}^\dagger U_w = A_x^\dagger = A_x$, so
+\[
+  \mathcal{E}^*(B_x) = \Biggl(2 \sum_{\substack{1 \le j \le D-1 \\ \text{edge } j \text{ has color } x}} \nu_j \nu_{j+1}\Biggr) A_x.
+\]
+Reversing the path sends edge $j$ to edge $D-j$, which has opposite parity and therefore opposite color, while $\nu_j = \nu_{D+1-j}$. Hence the two color sums are equal, and their sum equals
+\[
+  2\sum_{j=1}^{D-1} \nu_j \nu_{j+1} = \sum_{j=1}^D \nu_j (\nu_{j-1} + \nu_{j+1}) = 2c_D \sum_{j=1}^D \nu_j^2 = 2c_D,
+\]
+using the boundary convention $\nu_0 = \nu_{D+1} = 0$ and the trigonometric identity $\nu_{j-1} + \nu_{j+1} = 2c_D \nu_j$. Each color sum therefore equals $c_D$, proving \eqref{eq:pullback}.
+\end{proof}
+
+Composing $\mathcal{E}$ with the common contraction dilation yields the same operator identity for arbitrary binary contractions $(A_0, A_1)$; in particular,
+\[
+  \mathcal{E}^*\!\left(\frac{I + a B_x}{2}\right) = \frac{I + a c_D A_x}{2}, \qquad a \in \{\pm 1\},
+\]
+which is the effect obtained by flipping the original sign independently with probability $(1 - c_D)/2$. Because this is an operator identity, it preserves the unnormalized conditional state on every untouched reference system (any test observable on the reference depends only on its joint expectation with the outcome effect). Independent compression on the two wings multiplies every correlator and the CHSH score by $c_D^2$. Taking $L = \lceil 2\pi/\sqrt{\delta}\rceil$ guarantees $1 - c_D^2 = \sin^2(\pi/(2L+2)) \le (\pi/(2L+2))^2 \le \delta/16$.
+
+\subsection{Necessary dimension and number of queries}
+We now show that the $\Theta(\delta^{-1/2})$ scaling of Lemma~\ref{lem:compression} is optimal for reproducing two unknown reflections at common contrast $1 - \varepsilon$. Here the target pair $(B_0, B_1)$ must be fixed independently of $(A_0, A_1)$, the channel must be trace-preserving, and the query bound assumes access to $(A_0, A_1)$ solely through oracle calls with no classical description or auxiliary advice. These lower bounds govern observable compression, not all conceivable distillation protocols.
+
+\begin{proposition}[Optimal dimension and query scaling]\label{prop:lower-bounds}
+Suppose a fixed pair of Hermitian contractions $(B_0, B_1)$ on $\CC^D$ permits, for every input reflection pair $(A_0, A_1)$, a channel $\mathcal{E}$ satisfying $\mathcal{E}^*(B_x) = c A_x$ with $c \ge 1 - \varepsilon$, $0 < \varepsilon \le 1/64$. Then
+\[
+  D \ge \frac{\pi}{4\arccos(1-\varepsilon)}.
+\]
+Moreover, if a single oracle circuit implements such channels with at most $q$ reflection queries in the worst case (allowing controlled queries), then
+\[
+  q \ge \frac{3}{32\pi\sqrt{\varepsilon}}.
+\]
+Consequently, preserving a CHSH score above $2$ across all scores $S \ge 2 + \delta$ via contrast multiplication $c^2 S > 2$ requires $1 - c \le \delta/4$ and therefore both register dimension and query count of order $\Omega(\delta^{-1/2})$, matching Lemma~\ref{lem:compression}.
+\end{proposition}
+
+\begin{proof}
+Consider the qubit reflection pairs
+\[
+  A_0 = Z_{\mathrm{P}}, \qquad A_1(\theta) = \cos\theta\, Z_{\mathrm{P}} + \sin\theta\, X, \qquad 0 \le \theta \le \pi,
+\]
+where $Z_{\mathrm{P}}, X$ are the Pauli matrices. Dilate $(B_0, B_1)$ to reflections $(R_0, R_1)$ on $\CC^{2D}$ as above. By Jordan's lemma, $(R_0, R_1)$ decomposes into one- and two-dimensional invariant blocks: conjugating $R_0 R_1$ by $R_0$ gives its adjoint $(R_0 R_1)^\dagger$, so each eigenvector of a nonreal eigenvalue pairs with its $R_0$-image at the conjugate eigenvalue, while the $\pm 1$ eigenspaces admit simultaneous diagonalization. Assign each two-dimensional block its eigenangle $\phi \in [0,\pi]$ (eigenvalues $e^{\pm\ii\phi}$) and each scalar block $\phi = 0$ or $\pi$ according to the sign of $R_0 R_1$.
+
+Send one half of a normalized Bell pair $|\Omega\rangle = (|00\rangle + |11\rangle)/\sqrt{2}$ through the compressor for $(A_0, A_1(\theta))$ and the dilation embedding. Since $\langle\Omega| A_x \otimes A_x^T |\Omega\rangle = 1$, the resulting state has expectation $c \ge 1 - \varepsilon$ for
+\[
+  K_\theta = \tfrac{1}{2}\bigl(R_0 \otimes A_0^T + R_1 \otimes A_1(\theta)^T\bigr).
+\]
+On a Jordan block of angle $\phi$, $K_\theta^2 = \frac{1}{2} I + \frac{1}{4}(U + U^\dagger)$ with $U = R_0 R_1 \otimes A_0^T A_1(\theta)^T$; since $\sin\phi\sin\theta \ge 0$, the largest real part among eigenvalues of $U$ is $\cos(\phi - \theta)$, giving $\|K_\theta\| = \cos((\phi-\theta)/2)$ on that block (and likewise on scalar blocks).
+
+Measuring the output Jordan block index produces an angle estimate $\widehat{\theta} = \phi$ via a fixed measurement independent of $\theta$, satisfying
+\[
+  \EE_\theta\bigl[1 - \cos((\widehat{\theta} - \theta)/2)\bigr] \le \varepsilon.
+\]
+Hence every $\theta \in [0,\pi]$ lies within $2\arccos(1-\varepsilon)$ of some block angle $\phi$. Each two-dimensional block covers an interval of length at most $4\arccos(1-\varepsilon)$ inside $[0,\pi]$, and each scalar block covers at most half that length (at an endpoint $0$ or $\pi$). Summing over $m_2$ two-dimensional and $m_1$ scalar blocks (where $2m_2 + m_1 = 2D$) bounds the total covered length by $(4m_2 + 2m_1)\arccos(1-\varepsilon) = 4D\arccos(1-\varepsilon) \ge \pi$, proving the dimension lower bound.
+
+Next, for $|u| \le \pi$ the chord bound $\sin(|u|/4) \ge |u|/(2\pi)$ gives $1 - \cos(u/2) = 2\sin^2(u/4) \ge u^2/(2\pi^2)$, so $\EE_\theta[(\widehat{\theta}-\theta)^2] \le 2\pi^2 \varepsilon$. Compare $\theta = 0$ and $\theta = \Delta := 8\pi\sqrt{\varepsilon} \le \pi$ by deciding whichever angle is closer to $\widehat{\theta}$. By Markov's inequality each misclassification probability is at most $2\pi^2\varepsilon / (\Delta/2)^2 = 1/8$, so the two output states have total variation distance at least $3/4$. On the other hand, changing $A_1(0)$ to $A_1(\Delta)$ perturbs the queried unitary in operator norm by $2\sin(\Delta/2) \le \Delta$ (including under controls or coherent query-index selection), shifting any joint state by at most $\Delta$ in half trace norm. Replacing one oracle call at a time (padding adaptive branches with controlled identity calls to worst-case depth $q$) and applying contractivity yields total variation distance at most $q\Delta$. Therefore $q\Delta \ge 3/4$, proving $q \ge 3/(32\pi\sqrt{\varepsilon})$.
+\end{proof}
+
+% =========================================================================
+\section{A deterministic flagged Bell-measurement interface}\label{sec:bell}
+% =========================================================================
+
+We next treat independent copies of an unknown bipartite state $\omega$ in fixed finite dimensions, with a single fixed pair of binary observables $(A_0, A_1)$ on Alice and $(B_0, B_1)$ on Bob. Write $S_{\mathrm{fixed}}(\omega)$ for the expectation of the CHSH operator
+\[
+  (A_0 + A_1)\otimes B_0 + (A_0 - A_1)\otimes B_1,
+\]
+and assume $S_{\mathrm{fixed}}(\omega) \ge 2 + \gamma$ with $0 < \gamma \le 2\sqrt{2} - 2$. After the local compression of Section~\ref{sec:compression}, the same fixed finite observables apply to every physical realization.
+
+Building on teleportation conversion of mixed states to channels \cite[\S5]{BDSW96} and teleportation simulation \cite[Prop.~2]{PLOB17}, we retain the $2$-bit Bell outcome as an orthogonal classical flag rather than applying Pauli corrections or postselecting, using the flag to center an observable whose transition amplitude equals half the original CHSH score.
+
+On Alice's side, append a pure ancilla to dilate $(A_0, A_1)$ to reflections as in Section~\ref{sec:compression}, resolve their Jordan sectors, rotate Alice's qubit inside each sector, and send the sector label $i$ to Bob. In sector $i$, the half-sum and half-difference operators take the form $\alpha_i X$ and $\beta_i Y$ with $\alpha_i^2 + \beta_i^2 = 1$ (embedding each one-dimensional scalar sector isometrically into a qubit as the corresponding $\pm 1$ eigenvector of $X$ or $Y$, with the complementary coefficient zero). Discard Alice's copy of the sector label after forwarding it, and denote Bob's entire space (original register plus sector label) by $B$. The resulting joint state and half-score observable take the block form
+\[
+  \sigma_{AB} = \begin{pmatrix} \sigma_{00} & \sigma_{10}^\dagger \\ \sigma_{10} & \sigma_{11} \end{pmatrix}, \qquad
+  H_{\mathrm{half}} = \begin{pmatrix} 0 & Z_0 \\ Z_0^\dagger & 0 \end{pmatrix}, \qquad
+  Z_0 = \bigoplus_i \bigl(\alpha_i B_0 - \ii\beta_i B_1\bigr),
+\]
+where $\sigma_{00}, \sigma_{11}$ are unnormalized diagonal blocks and $B_0, B_1$ act on Bob's register in each sector. Consequently,
+\[
+  2\Re\Tr(Z_0 \sigma_{10}) = \Tr(H_{\mathrm{half}}\sigma_{AB}) \ge 1 + \frac{\gamma}{2}, \qquad
+  Z_0 Z_0^\dagger + Z_0^\dagger Z_0 \le 2I.
+\]
+
+For a fresh qubit input $Q_{\mathrm{in}}$ at Alice, perform a Bell measurement on $Q_{\mathrm{in}}A$ in the orthonormal basis $(I \otimes P)|\Omega\rangle$ with $P \in \{I, Z_{\mathrm{P}}, X, Y\}$ (writing $Z_{\mathrm{P}}$ for Pauli $Z$), and forward the outcome $P$ as an orthogonal flag appended to Bob's quantum register. There is no Pauli correction and no postselection. This defines a trace-preserving qubit-input channel $\mathcal{T}_\sigma$ whose normalized Choi state is
+\[
+  J_{RBP} = \tfrac{1}{4}\bigoplus_{P \in \{I,Z_{\mathrm{P}},X,Y\}} (P^\dagger \otimes I)\,\sigma_{AB}\,(P \otimes I),
+\]
+identifying $A$ with the reference qubit $R$ in the computational basis (since applying $\langle\Omega|(I\otimes P^\dagger)$ to $|\Omega\rangle_{RQ_{\mathrm{in}}} \otimes |\psi\rangle_{AB}$ leaves $\frac{1}{2}(P^\dagger\otimes I)|\psi\rangle_{RB}$). By Pauli averaging, the reference marginal is $\Tr_{BP}(J_{RBP}) = I/2$ with no assumption on $\sigma_A$.
+
+In the flag order $(I, Z_{\mathrm{P}}, X, Y)$, the computational-basis images are
+\begin{align*}
+  \rho_0 &= \mathcal{T}_\sigma(|0\rangle\langle 0|) = \tfrac{1}{2}\bigl(\sigma_{00} \oplus \sigma_{00} \oplus \sigma_{11} \oplus \sigma_{11}\bigr), \\
+  C' &= \mathcal{T}_\sigma(|1\rangle\langle 0|) = \tfrac{1}{2}\bigl(\sigma_{10} \oplus (-\sigma_{10}) \oplus \sigma_{10}^\dagger \oplus (-\sigma_{10}^\dagger)\bigr),
+\end{align*}
+where the signs in the last two blocks follow from $Y$-conjugation exchanging the diagonal blocks and negating the off-diagonal blocks. Define the flagged observable
+\[
+  Z' = Z_0 \oplus (-Z_0) \oplus Z_0^\dagger \oplus (-Z_0^\dagger).
+\]
+Direct block summation gives
+\begin{equation}\label{eq:bell-identities}
+  \Tr(\rho_0 Z') = 0, \qquad
+  g = \Tr(Z' C') = 2\Re\Tr(Z_0 \sigma_{10}) \ge 1 + \frac{\gamma}{2}, \qquad
+  a_0 + b_0 \le 2,
+\end{equation}
+where $a_0 = \Tr(\rho_0 Z' Z'^\dagger)$ and $b_0 = \Tr(\rho_0 Z'^\dagger Z')$. In particular, $g$ is automatically real even when $\Tr(Z_0 \sigma_{10})$ is complex, and every identity holds after summing over all Alice Jordan sectors with no branchwise lower bound on individual sector violations.
+
+Since $\mathcal{T}_\sigma^*$ is unital and completely positive, the Kadison--Schwarz inequality gives
+\[
+  g^2 = |\langle 0|\mathcal{T}_\sigma^*(Z')|1\rangle|^2
+  \le \langle 0|\mathcal{T}_\sigma^*(Z')\,\mathcal{T}_\sigma^*(Z')^\dagger|0\rangle
+  \le \langle 0|\mathcal{T}_\sigma^*(Z' Z'^\dagger)|0\rangle = a_0.
+\]
+Hence $d_0 := a_0 - b_0 = 2a_0 - (a_0 + b_0) \ge 2g^2 - 2 > 0$. Setting
+\begin{equation}\label{eq:tau-y}
+  \tau = \frac{g^2}{d_0}, \qquad y = \frac{a_0 + b_0 - g^2}{d_0}, \qquad h = 2 - \frac{2}{(1+\gamma/2)^2} \in (0,1],
+\end{equation}
+we have $y - (1-\tau) = 2b_0/d_0 \ge 0$ and $y - (\tau - 1) = 2(a_0 - g^2)/d_0 \ge 0$, whence
+\begin{equation}\label{eq:gaussian-cone}
+  |1 - \tau| \le y, \qquad \frac{y}{\tau} \le \frac{2}{(1+\gamma/2)^2} - 1 = 1 - h.
+\end{equation}
+Moreover, $\|Z'\| \le \sqrt{2}$ and $d_0 \ge 2g^2 - 2 \ge h g^2 \ge h$. Finally, the unitary flag permutation $J_{\mathrm{flag}}$ swapping $I \leftrightarrow Z_{\mathrm{P}}$ and $X \leftrightarrow Y$ preserves both diagonal input images $\mathcal{T}_\sigma(|0\rangle\langle 0|), \mathcal{T}_\sigma(|1\rangle\langle 1|)$ while negating both off-diagonal images and negating $Z'$:
+\begin{equation}\label{eq:flag-parity}
+  \mathcal{T}_\sigma(Z_{\mathrm{P}} X_{\mathrm{in}} Z_{\mathrm{P}}) = J_{\mathrm{flag}}\,\mathcal{T}_\sigma(X_{\mathrm{in}})\,J_{\mathrm{flag}}^\dagger, \qquad
+  J_{\mathrm{flag}}^\dagger Z' J_{\mathrm{flag}} = -Z'.
+\end{equation}
+These parity identities hold with no restriction on Alice's marginal $\sigma_A$, including coherence in the measurement basis. For orientation, when $\sigma_{AB}$ is a Bell state and $Z_0 = \sqrt{2}|0\rangle\langle 1|$, one obtains $g = \sqrt{2}$, $a_0 = 2$, $b_0 = 0$, and $(\tau, y) = (1, 0)$; for any product state, $g \le 1$. In Sections~\ref{sec:oscillator} and~\ref{sec:transfer}, the moment pair $(\tau, y)$ satisfying \eqref{eq:gaussian-cone} becomes the exact transmissivity and added-noise pair of an emergent single-mode Gaussian channel obtained by encoding a virtual bosonic mode symmetrically across $M$ pairs of copies of $\mathcal{T}_\sigma$.
+
+
+% =========================================================================
+\section{A common oscillator input for a family of Gaussian channels}\label{sec:oscillator}
+% =========================================================================
+
+Yu \cite[\S2, Lemma~1]{Yu26a} proves positive coherent information for each non-antidegradable single-mode Gaussian channel separately using reflected signals, a squeezed probe, and a density argument. Here we construct a \emph{single} pair of reflected real signals working simultaneously across the entire parameter family \eqref{eq:gaussian-cone}, establishing an explicit finite support bound via harmonic measure on a half-disk.
+
+On $L^2(\RR)$ take $Q = x$ and $P = -2\ii\,\dd/\dd x$, so $[Q, P] = 2\ii I$ and the vacuum covariance matrix is $I$. For $k = (k_1, k_2) \in \RR^2$, write the Weyl operator and characteristic function
+\[
+  W(k) = \exp\!\bigl(\ii(k_1 Q + k_2 P)\bigr), \qquad \chi_A(k) = \Tr\bigl(A W(k)\bigr).
+\]
+For $\tau > 0$ and $y \ge |1-\tau|$, let $\mathcal{G} = \mathcal{G}_{\tau,y}$ be the phase-insensitive single-mode Gaussian channel specified by
+\begin{equation}\label{eq:gaussian-channel}
+  \chi_{\mathcal{G}(A)}(k) = \chi_A(\sqrt{\tau}\,k)\,e^{-y|k|^2/2}.
+\end{equation}
+Explicitly, setting $\beta_{\tau} = \sqrt{|1-\tau|}$ and $s_\tau = \sign(1-\tau)$, the symplectic linear transformation
+\[
+  M_\tau = \begin{pmatrix} \sqrt{\tau} & \beta_\tau \\ -s_\tau \beta_\tau & \sqrt{\tau} \end{pmatrix}
+\]
+on positions (and $M_\tau^{-T}$ on momenta) has determinant $1$; acting unitarily via $\psi(x) \mapsto \psi(M_\tau^{-1}x)$ on the input mode and an independent vacuum mode yields output quadratures $\sqrt{\tau}\,Q_1 + \beta_\tau Q_2$ and $\sqrt{\tau}\,P_1 + s_\tau\beta_\tau P_2$. Tracing out the second mode and adding an independent classical Gaussian displacement of covariance $(y - \beta_\tau^2)I$ realizes \eqref{eq:gaussian-channel} (including when $\beta_\tau = 0$).
+
+\begin{lemma}[Uniform oscillator lemma]\label{lem:oscillator}
+Use natural logarithms. Fix $0 < h \le 1$, and consider all $(\tau, y)$ satisfying $\tau > 0$ and $|1-\tau| \le y \le (1-h)\tau$. Set
+\begin{equation}\label{eq:osc-constants}
+  \rho_* = \frac{h}{1000}, \qquad
+  \log R = \frac{2^{24}\bigl(12 + \log(1/\rho_*)\bigr)}{h}, \qquad
+  B = (R+1)^2.
+\end{equation}
+There exists a single rank-two equiprobable mixture of orthogonal reflected real signals, depending only on $h$, with mean input photon number at most $e^{11B}$ and coherent information at least $(h/20)e^{-B/2}$ for every channel $\mathcal{G}_{\tau,y}$ in the family. Projecting its fixed purification to the first $1 + \lceil e^{40B}\rceil$ number levels and normalizing, with a flagged output cutoff at the same level (replacing discarded mass by one orthogonal flag preserving the unnormalized reference state), yields coherent information at least $(h/40)e^{-B/2}$ uniformly throughout the family.
+\end{lemma}
+
+\subsection{The finite-radius harmonic-measure estimate}
+Set $\delta_0 = h/8$, $\alpha_0 = \frac{1}{4} - \delta_0$, and $k_x(z) = \exp(\delta_0 x^2 - z^2/2 + xz)$. We first prove that there exists a real function $g_{\mathrm{raw}} \in L^2[0, R]$ with $\|g_{\mathrm{raw}}\|_2 \le \rho_*$ such that
+\begin{equation}\label{eq:A}
+  \sup_{z \in \RR}\left|\int_0^R g_{\mathrm{raw}}(x)\,k_x(z)\,\dd x - e^{-z^2/2}\right| < \frac{1}{32}. \tag{A}
+\end{equation}
+The integral operator $g_{\mathrm{raw}} \mapsto \int_0^R g_{\mathrm{raw}}(x) k_x(\cdot)\,\dd x$ maps $L^2[0,R]$ into real $C_0(\RR)$ by Gaussian decay on bounded $x$-intervals. If the open ball of radius $1/32$ around $e^{-z^2/2}$ in $C_0(\RR)$ were disjoint from the image of the $\rho_*$-ball of $L^2[0,R]$, Hahn--Banach separation and the Riesz representation theorem would yield a real signed Borel measure $\mu$ of total variation $1$ such that the entire function
+\[
+  F(w) = \int_{\RR} e^{-z^2/2 + wz}\,\dd\mu(z)
+\]
+satisfies
+\[
+  F(0) \ge \frac{1}{32} + \rho_*\bigl\|e^{\delta_0 x^2} F(x)\bigr\|_{L^2[0,R]}.
+\]
+Locally uniform Gaussian domination confirms that $F$ is entire with $|F(w)| \le \exp((\Re w)^2/2)$. Set $a_* = 2^{-16}$ and $L_{\mathrm{rad}} = R^2$. Since $|z|e^{-z^2/2 + \sqrt{a_*}|z|} \le 2$ for all $z \in \RR$, we have $|F(\sqrt{\ii a_*}) - F(0)| \le 2\sqrt{a_*}$, so $|F(\sqrt{\ii a_*})| > 1/64$.
+
+Apply the subharmonic mean-value inequality on the upper half-disk $\{|\zeta| < L_{\mathrm{rad}},\, \Im\zeta > 0\}$ to $\log|F(\sqrt{\zeta})|$ at $\zeta = \ii a_*$, taking the principal square root with argument in $[0,\pi/2]$ (truncating $\log|F|$ from below near zeros and letting the cutoff tend to $-\infty$). Subtracting the upper-half-plane Green function with pole $\ii L_{\mathrm{rad}}^2 / a_*$ from that with pole $\ii a_*$ cancels on the semicircle and gives the diameter harmonic-measure density
+\[
+  H_{\mathrm{hm}}(t) = \frac{a_*}{\pi}\left(\frac{1}{t^2 + a_*^2} - \frac{L_{\mathrm{rad}}^2}{L_{\mathrm{rad}}^4 + a_*^2 t^2}\right), \qquad -L_{\mathrm{rad}} < t < L_{\mathrm{rad}}.
+\]
+Integrating the omitted Cauchy tails and the subtracted term bounds the semicircular arc mass by $4a_*/(\pi L_{\mathrm{rad}})$. On the arc, $(\Re\sqrt{\zeta})^2/2 \le L_{\mathrm{rad}}/2$, so the arc contributes at most $2a_*/\pi < 1$; on the negative diameter $t \in (-L_{\mathrm{rad}}, 0)$, $\Re\sqrt{t} = 0$, so $\log|F(\sqrt{t})| \le 0$.
+
+On the positive diameter $t \in (0, L_{\mathrm{rad}})$, set $v(x) = \rho_* e^{\delta_0 x^2} F(x)$, so $\int_0^R |v(x)|^2\,\dd x \le 1$, and write
+\[
+  \log|F(\sqrt{t})| \le \log(1/\rho_*) - \delta_0 t + \tfrac{1}{2}\log\bigl(1 + |v(\sqrt{t})|^2\bigr).
+\]
+Substituting $t = x^2$, we have $2x H_{\mathrm{hm}}(x^2) \le 1/\sqrt{a_*}$, so Jensen's inequality (assigning any missing harmonic mass to $0$) bounds the integral of the third term by $\frac{1}{2}\log(1 + 1/\sqrt{a_*}) < 3$. On $1 \le t \le L_{\mathrm{rad}}/2$ one has $H_{\mathrm{hm}}(t) \ge a_*/(4\pi t^2)$, whence
+\[
+  \log|F(\sqrt{\ii a_*})|
+  \le 1 + \log(1/\rho_*) + 3 - \frac{a_*\delta_0}{4\pi}\log(L_{\mathrm{rad}}/2)
+  < -\log 64,
+\]
+since $\log(L_{\mathrm{rad}}/2) \ge \log R$ and $a_*\delta_0 \log R / (4\pi) = (8/\pi)(12 + \log(1/\rho_*))$. This contradicts $|F(\sqrt{\ii a_*})| > 1/64$ and proves \eqref{eq:A}.
+
+\subsection{Energy bound and common inverse transform}
+Extend $g_{\mathrm{raw}}$ by zero outside $[0,R]$. Put $s_* = e^{-4B}$ and let $\widetilde{g}$ be the convolution of $g_{\mathrm{raw}}$ with the triangular probability density supported on $[s_*, 3s_*]$ of height $1/s_*$. Then $\|\widetilde{g}\|_2 \le \rho_*$, $\|\widetilde{g}'\|_2 \le 2\rho_*/s_*$, and $\operatorname{supp}(\widetilde{g}) \subseteq [s_*, R + 3s_*]$. For $0 \le x \le R+1$,
+\[
+  \|\partial_x k_x\|_\infty \le \bigl[1 + (1 + 2\delta_0)(R+1)\bigr] e^{(\delta_0 + 1/2)B} \le e^{2B},
+\]
+so convolution alters the supremum error in \eqref{eq:A} by at most $3s_*\rho_*\sqrt{R}\,e^{2B} < 1/64$. Set $f(x) = e^{x^2/4}\widetilde{g}(x) \in H^1(\RR)$, compactly supported inside $(0, R+1)$. Then
+\begin{equation}\label{eq:f-props}
+  \int_{\RR} e^{-x^2/2} f(x)^2\,\dd x \le \rho_*^2, \qquad
+  \sup_{z \in \RR} e^{-z^2/2}\left|\int_0^\infty f(x) e^{-\alpha_0 x^2 + xz}\,\dd x - 1\right| < \frac{1}{16}.
+\end{equation}
+Evaluating the second inequality at $z=0$ and applying Cauchy--Schwarz with $\int_0^\infty e^{-2\alpha_0 x^2}\,\dd x \le \sqrt{\pi}$ gives $Z_f := \|f\|_2^2 \ge 1/4$. Moreover, $Z_f \le e^{B/2}$ and $\|f'\|_2 \le e^{B/4}\rho_*(2/s_* + (R+1)/2)$. Since the normalized position second moment is at most $B$, the mean oscillator number $\frac{1}{4}\langle Q^2 + P^2 - 2I\rangle$ is at most $B/4 + \|f'\|_2^2/Z_f \le e^{11B}$. The reflected signals $f_+(x) = f(x)$ and $f_-(x) = f(-x)$ have disjoint supports and equal energy.
+
+\subsection{Receiver and environment entropy bounds}
+Let $f \in H^1(\RR)$ be any nonzero real function compactly supported in $(0,\infty)$ with $Z_f = \int_0^\infty f(x)^2\,\dd x$. Let $L_{\mathrm{bit}} \in \{+,-\}$ be an equiprobable classical label for the normalized orthogonal vectors $f_\pm / \sqrt{Z_f}$, and let $\omega_{\mathrm{in}}$ be their average state. Write $B_{\mathrm{out}}$ and $E$ for the receiver and environment of an isometric dilation of $\mathcal{G}_{\tau,y}$. The receiver states have finite mean photon number and hence finite entropy by comparison with a Gibbs state; for each pure signal, $B_{\mathrm{out}}$ and $E$ share the same nonzero spectrum, and mixing two states adds at most $\log 2$ to the mean entropy. Cancelling the two mean entropies gives
+\[
+  I_c(\omega_{\mathrm{in}}, \mathcal{G}_{\tau,y})
+  = S(B_{\mathrm{out}}) - S(E)
+  = H(L_{\mathrm{bit}} \mid E) - H(L_{\mathrm{bit}} \mid B_{\mathrm{out}}).
+\]
+
+\paragraph{Receiver estimate}
+Set $u = y/\tau \in [0, 1-h]$. At $u=0$, measuring position $Q$ recovers $L_{\mathrm{bit}}$ with zero error since $f_\pm$ have disjoint supports. For $u > 0$, fix $\kappa = \frac{1}{2} < \frac{1}{2u}$, measure the output position, and rescale by $1/\sqrt{\tau}$ to obtain a real outcome $q$ distributed (setting $k_2 = 0$ in \eqref{eq:gaussian-channel}) as the input position plus independent $\mathcal{N}(0, u)$ noise. Put $a_u = \kappa/(1 - 2u\kappa)$ and define the soft predictor
+\[
+  \widehat{p}_+(q) = \frac{1}{1 + \exp(-a_u q |q|)}, \qquad \widehat{p}_-(q) = 1 - \widehat{p}_+(q).
+\]
+By nonnegativity of relative entropy and data processing (justified for continuous position outcomes via expanding fine interval partitions and boundedness of binary entropy), $H(L_{\mathrm{bit}} \mid B_{\mathrm{out}}) \le H(L_{\mathrm{bit}} \mid q) \le \EE[-\log \widehat{p}_{L_{\mathrm{bit}}}(q)]$. Given $L_{\mathrm{bit}} = +$ and input position $x > 0$, we have $q \sim \mathcal{N}(x, u)$, and on both half-lines $-\log \widehat{p}_+(q) \le e^{-a_u q^2} + (1 + a_u q^2)\1_{\{q < 0\}}$. Completing the square gives $\EE[e^{-a_u q^2} \mid x] = (1 + 2u a_u)^{-1/2} e^{-\kappa x^2} \le e^{-\kappa x^2}$ since $a_u/(1 + 2u a_u) = \kappa$, while $(q-x)^2 \ge q^2 + x^2$ on $\{q < 0\}$ bounds the second expectation by $\frac{1}{2}(1 + a_u u)e^{-x^2/(2u)} \le \frac{1}{2}(1 + a_u u)e^{-\kappa x^2}$. Integrating over $x$ and using reflection symmetry yields
+\begin{equation}\label{eq:receiver-bound}
+  Z_f H(L_{\mathrm{bit}} \mid B_{\mathrm{out}})
+  \le \left(1 + \frac{1 + a_u u}{2}\right)\int_0^\infty e^{-\kappa x^2} f(x)^2\,\dd x.
+\end{equation}
+
+\paragraph{Environment estimate}
+For any squeezed variance $V > 0$, set
+\[
+  \alpha_V = \frac{y + 1/V}{4\tau}, \qquad
+  \lambda_V = \alpha_V - \frac{\tau}{4(V+y)}.
+\]
+Note that $\lambda_V \ge 0$ always, because $(y + 1/V)(V+y) = (1+y)^2 + y(V-1)^2/V \ge \tau^2$ by $|1-\tau| \le y$. Project the receiver onto the normalized squeezed vacuum state $\psi_V(x) = (2\pi V)^{-1/4}\exp(-x^2/(4V))$, and let $K_V = \mathcal{G}_{\tau,y}^*(|\psi_V\rangle\langle\psi_V|)$. In the position representation,
+\[
+  (W(k)g)(x) = e^{\ii k_1(x + k_2)} g(x + 2k_2), \qquad
+  \chi_A(k) = \int_{\RR} e^{\ii k_1 x} A(x+k_2, x-k_2)\,\dd x.
+\]
+Fourier inversion in $x$ and the Jacobian $|\det\partial(x+k_2, x-k_2)/\partial(x,k_2)| = 2$ yield the Plancherel trace pairing
+\begin{equation}\label{eq:plancherel}
+  \Tr(AB) = \frac{1}{\pi}\int_{\RR^2} \chi_A(k)\chi_B(-k)\,\dd^2 k
+\end{equation}
+first for Schwartz kernels and then on Hilbert--Schmidt operators by density. Since $|\psi_V\rangle\langle\psi_V|$ has characteristic function $\exp[-(Vk_1^2 + V^{-1}k_2^2)/2]$, changing variables to $\sqrt{\tau}\,k$ in $\Tr(\mathcal{G}_{\tau,y}(A)|\psi_V\rangle\langle\psi_V|)$ and inverting at midpoint $(x+x')/2$ and half-difference $(x-x')/2$ yields the Hilbert--Schmidt kernel
+\[
+  K_V(x, x') = c_V \exp\!\left[-\frac{\tau(x+x')^2}{8(V+y)} - \frac{(1/V+y)(x-x')^2}{8\tau}\right]
+  = c_V \exp\!\bigl[-\alpha_V(x^2 + x'^2) + \lambda_V(x+x')^2/2\bigr],
+\]
+where $c_V = (2\pi\tau(V+y))^{-1/2}$.
+
+Let $\gamma_{\mathrm{std}}$ be the standard Gaussian probability measure on $\RR$, $(Jg)(z) = g(-z)$, and
+\[
+  (T_V f)(z) = \int_0^\infty f(x) e^{-\alpha_V x^2 + \sqrt{\lambda_V}\,zx}\,\dd x.
+\]
+Expanding $\exp(\lambda_V(x+x')^2/2) = \int_{\RR} \exp(\sqrt{\lambda_V}\,z(x+x'))\,\dd\gamma_{\mathrm{std}}(z)$ shows that in the successful projection branch the unnormalized environment vectors for $f_\pm/\sqrt{Z_f}$ have Gram matrix $(c_V/Z_f)$ times the Gram matrix of $T_V f, J T_V f$ in $L^2(\gamma_{\mathrm{std}})$ (including at $\lambda_V = 0$, where $T_V f$ is constant). Revealing to $E$ the binary flag $F_{\mathrm{proj}}$ indicating whether the receiver projection succeeded preserves the $L_{\mathrm{bit}}E$ marginal, so strong subadditivity gives $H(L_{\mathrm{bit}} \mid E) \ge H(L_{\mathrm{bit}} \mid E F_{\mathrm{proj}})$. Discarding the nonnegative failure branch, the success probability is $c_V \|T_V f\|_2^2 / Z_f$, and conditional on success the two equiprobable pure environment states have overlap magnitude
+\[
+  r_f = \frac{|\langle T_V f, J T_V f\rangle|}{\|T_V f\|_2^2}
+\]
+(with $r_f = 1$ when $\lambda_V = 0$ and $T_V f \neq 0$). Their equal mixture has nonzero eigenvalues $(1 \pm r_f)/2$, giving
+\begin{equation}\label{eq:env-bound}
+  Z_f H(L_{\mathrm{bit}} \mid E)
+  \ge c_V \|T_V f\|_2^2 \bigl[\log 2 - h_{\mathrm{bin}}\bigl((1 + r_f)/2\bigr)\bigr],
+\end{equation}
+where $h_{\mathrm{bin}}(q) = -q\log q - (1-q)\log(1-q)$ is the binary entropy in nats.
+
+\subsection{Uniform margin and fixed finite cutoffs}
+Apply \eqref{eq:receiver-bound} and \eqref{eq:env-bound} to the single function $f$ from \eqref{eq:f-props} (with $\alpha_0 = \frac{1}{4} - \frac{h}{8}$). For each channel $(\tau, y)$ in the family, choose the probe variance $V = (4\tau\alpha_0 - y)^{-1} > 0$ so that $\alpha_V = \alpha_0$ (only the analytical probe varies with the channel; the input purification $f$ is fixed). Then $0 \le \lambda_V \le 1/4$, $\tau \le 1/h$, $\tau V \le 2/h$, and $c_V = (2\pi\tau(V+y))^{-1/2} \ge h/5$.
+
+For $G \sim \mathcal{N}(0,1)$, write $T = (T_V f)(G)$. By \eqref{eq:f-props} and $\EE[e^{\lambda_V G^2}] \le \sqrt{2}$, we obtain $\|T - 1\|_2 < 2^{1/4}/16$, whence $\|T\|_2 > 0.9$ and $r_f > 0.9$ (using $\|(T_V f)(G) - (T_V f)(-G)\|_2 \le 2\|T-1\|_2$). Using $\log 2 - h_{\mathrm{bin}}((1+r)/2) \ge r^2/2$ in \eqref{eq:env-bound} yields
+\[
+  Z_f H(L_{\mathrm{bit}} \mid E) \ge \frac{h}{5}(0.9)^2\frac{(0.9)^2}{2}.
+\]
+Meanwhile, with $\kappa = 1/2$ we have $a_u = \kappa/(1-2u\kappa) \le 1/(2h)$, so \eqref{eq:receiver-bound} and \eqref{eq:f-props} give $Z_f H(L_{\mathrm{bit}} \mid B_{\mathrm{out}}) \le 2\rho_*^2/h$ (and $0$ at $u=0$). Subtracting yields $Z_f I_c \ge h/20$, and dividing by $Z_f \le e^{B/2}$ proves the uncut bound $I_c \ge (h/20)e^{-B/2}$.
+
+Finally, set $K = \lceil e^{40B}\rceil$. By Markov's inequality and the input mean photon bound $e^{11B}$, the input tail above level $K$ has probability at most $e^{-29B}$, so projecting and normalizing the input purification changes it by at most $e^{-29B/2}$ in half trace norm and leaves its mean photon number at most $2e^{11B}$. After $\mathcal{G}_{\tau,y}$, the output mean photon number is at most $2\tau e^{11B} + (\tau + y - 1)/2 \le e^{13B}$ (as $1/h \le e^B$), so flagging output levels above $K$ incurs half trace distance at most $2e^{-27B/2}$ by the gentle measurement lemma. Identifying retained levels with the original oscillator levels and embedding the flag orthogonally gives total half trace distance $\varepsilon_B \le 3e^{-13B}$. By Winter's uniform conditional-entropy continuity bound for a qubit reference \cite[Lemma~2]{Win16}, the coherent information drops by at most $2\varepsilon_B\log 2 + (1+\varepsilon_B)h_{\mathrm{bin}}(\varepsilon_B/(1+\varepsilon_B)) < (h/40)e^{-B/2}$. This completes the proof of Lemma~\ref{lem:oscillator}.
+
+\begin{remark}[Effectivity]
+For rational $h$, an effective search can enumerate step functions with rational values and rational endpoints supported inside $(0,R)$ of $L^2$-norm strictly below $\rho_*$; the strict slack in \eqref{eq:A}, continuity, and density guarantee termination, while dovetailing precision avoids stalling on boundary equalities. These explicit bounds are nonetheless towers of exponentials in $1/h$.
+\end{remark}
+
+% =========================================================================
+\section{An explicit finite-block diamond-norm transfer bound}\label{sec:transfer}
+% =========================================================================
+
+Ahmed et al.\ \cite[Thms.~5--6]{Ahm+26} establish a fixed-excitation bosonic transfer for depolarizing channels, and Yu \cite[Lemma~2]{Yu26a} establishes a qubit transfer at a fixed pole. We now prove a uniform, explicit finite-block diamond-norm transfer bound for arbitrary finite-output-dimension channels arising from the flagged Bell instrument of Section~\ref{sec:bell}.
+
+Let $\mathcal{T}$ be a qubit-input channel with a flagged observable $Z$ satisfying the identities \eqref{eq:bell-identities}--\eqref{eq:flag-parity}; dropping the subscripts and primes from Section~\ref{sec:bell} locally within this section, put $\rho = \mathcal{T}(|0\rangle\langle 0|)$, $C = \mathcal{T}(|1\rangle\langle 0|)$, $g = \Tr(ZC) \ge 1 + \gamma/2$ real, $a = \Tr(\rho Z Z^\dagger)$, $b = \Tr(\rho Z^\dagger Z)$, $\Tr(\rho Z) = 0$, $\|Z\| \le \sqrt{2}$, $a + b \le 2$, and flag-parity symmetry $\mathcal{T}(Z_{\mathrm{P}} X_{\mathrm{in}} Z_{\mathrm{P}}) = J_{\mathrm{flag}}\mathcal{T}(X_{\mathrm{in}})J_{\mathrm{flag}}^\dagger$, $J_{\mathrm{flag}}^\dagger Z J_{\mathrm{flag}} = -Z$. For $0 < h \le 2 - 2/(1+\gamma/2)^2 \le 1$, put $d_0 = a - b \ge h$, $w_0 = (a+b)/d_0$, $\tau = g^2/d_0$, and $y = w_0 - \tau$, so $|1-\tau| \le y \le (1-h)\tau$.
+
+\begin{lemma}[Finite transfer lemma]\label{lem:transfer}
+Let $K \ge 0$, $n_{\mathrm{cut}} = K + 1$, and $M \ge \max(1, K)$ be integers. Denote by $\mathcal{G}_K$ the Gaussian channel $\mathcal{G}_{\tau,y}$ restricted to input Fock levels $0, \dots, K$ and followed by the flagged cutoff at level $K$. There exist a fixed channel-independent isometry into $2M$ qubits and a trace-preserving comparison decoder (allowed to depend on $\mathcal{T}$) such that the resulting effective channel $\mathcal{E}_M$ through $\mathcal{T}^{\otimes 2M}$ satisfies
+\begin{equation}\label{eq:T}
+  \tfrac{1}{2}\|\mathcal{E}_M - \mathcal{G}_K\|_\diamond
+  \le \frac{2^{19} n_{\mathrm{cut}}^4}{h\sqrt{M}}. \tag{T}
+\end{equation}
+The comparison decoder is used solely to lower-bound the coherent information available to Bob; Bob never needs to implement it.
+\end{lemma}
+
+\subsection{The paired encoding and ordered-product Cauchy estimate}
+Write $\Phi = (\mathcal{T}^{\otimes 2})^*$ and define on two input qubits and two output registers
+\[
+  |U\rangle = |00\rangle, \qquad
+  |V\rangle = \frac{|10\rangle + \ii |01\rangle}{\sqrt{2}}, \qquad
+  A_{\mathrm{pair}} = \frac{Z \otimes I - \ii I \otimes Z}{\sqrt{2d_0}}.
+\]
+The common encoding maps Fock state $|k\rangle$ ($0 \le k \le K$) to the normalized symmetric word $|k_M\rangle$ on $M$ qubit pairs containing $k$ letters $V$ and $M-k$ letters $U$. Put $X_{\mathrm{pair}} = A_{\mathrm{pair}} + A_{\mathrm{pair}}^\dagger$, $Y_{\mathrm{pair}} = (A_{\mathrm{pair}} - A_{\mathrm{pair}}^\dagger)/\ii$, and $H(z) = z_1 X_{\mathrm{pair}} + z_2 Y_{\mathrm{pair}}$ for $z = (z_1, z_2) \in \RR^2$. Then $\|H(z)\| \le 4|z|/\sqrt{h}$. Setting $\sigma_{\mathrm{base}} = \rho^{\otimes 2}$, direct calculation from $\Tr(\rho Z) = 0$ and $(-\ii)^2 = -1$ gives
+\begin{align*}
+  \langle A_{\mathrm{pair}}\rangle_{\sigma_{\mathrm{base}}} &= \langle A_{\mathrm{pair}}^2\rangle_{\sigma_{\mathrm{base}}} = 0, &
+  \langle A_{\mathrm{pair}} A_{\mathrm{pair}}^\dagger\rangle_{\sigma_{\mathrm{base}}} &= a/d_0, \\
+  \langle A_{\mathrm{pair}}^\dagger A_{\mathrm{pair}}\rangle_{\sigma_{\mathrm{base}}} &= b/d_0, &
+  \langle U|\Phi(A_{\mathrm{pair}})|V\rangle &= \sqrt{\tau}, \\
+  \langle V|\Phi(A_{\mathrm{pair}})|U\rangle &= 0, &
+  \langle H(z)H(z')\rangle_{\sigma_{\mathrm{base}}} &= w_0\, z\cdot z' + \ii\, z^T \Omega z',
+\end{align*}
+where $\Omega = \bigl(\begin{smallmatrix} 0 & 1 \\ -1 & 0 \end{smallmatrix}\bigr)$.
+
+Fix $z_1, \dots, z_\ell \in \RR^2$ ($1 \le \ell \le 6$), put $s = \sum_{p=1}^\ell z_p$, and for independent complex variables $x, v$ consider the ordered-product generating function
+\[
+  F_{\mathrm{ord}}(t) = (\langle U| + tx\langle V|)\,\Phi\!\left(\prod_{p=1}^\ell e^{\ii t H(z_p)}\right)(|U\rangle + tv|V\rangle).
+\]
+Simultaneous conjugation by $J_{\mathrm{flag}} \otimes J_{\mathrm{flag}}$ negates every $H(z_p)$, while $Z_{\mathrm{P}}\otimes Z_{\mathrm{P}}$ fixes $|U\rangle$ and negates $|V\rangle$, so $F_{\mathrm{ord}}(t) = F_{\mathrm{ord}}(-t)$ is an even function of $t$. Its $t^2$ coefficient is
+\[
+  u_{\mathrm{ord}} = xv + \ii\sqrt{\tau}\bigl[(s_1 + \ii s_2)x + (s_1 - \ii s_2)v\bigr] - \frac{w_0}{2}|s|^2 - \ii\sum_{1 \le p < q \le \ell} z_p^T \Omega z_q.
+\]
+Put $D_{\mathrm{pol}} = 4\sum_{p=1}^\ell |z_p|/\sqrt{h} + |x| + |v|$ and $b_{\mathrm{ord}} = (|x|^2 + |v|^2)/2$. For real $t$, contractivity of $\Phi$ and unitarity of the exponentials give $|F_{\mathrm{ord}}(t)| \le \sqrt{(1+t^2|x|^2)(1+t^2|v|^2)} \le e^{b_{\mathrm{ord}} t^2}$, hence $\Re u_{\mathrm{ord}} \le b_{\mathrm{ord}}$. Moreover, by Leibniz's rule the $j$-th real derivative of the operator product has norm at most $(\sum_p \|H(z_p)\|)^j$; expanding the four matrix elements $f_{00}(t), f_{10}(t), f_{01}(t), f_{11}(t)$ of $\Phi(\prod_p e^{\ii t H(z_p)})$ separately to orders $3, 2, 2, 1$ (through total degree $3$ in $t$) and using even parity gives
+\[
+  |u_{\mathrm{ord}}| \le \frac{D_{\mathrm{pol}}^2}{2}, \qquad
+  \bigl|F_{\mathrm{ord}}(t) - 1 - u_{\mathrm{ord}} t^2\bigr| \le \frac{D_{\mathrm{pol}}^4 |t|^4}{24}.
+\]
+At $t = 1/\sqrt{M}$, the exponential remainder satisfies $|e^{u_{\mathrm{ord}}/M} - 1 - u_{\mathrm{ord}}/M| \le D_{\mathrm{pol}}^4 e^{b_{\mathrm{ord}}/M}/(8M^2)$, so telescoping $M$-th powers gives
+\[
+  \bigl|F_{\mathrm{ord}}(1/\sqrt{M})^M - e^{u_{\mathrm{ord}}}\bigr| \le \frac{e^{b_{\mathrm{ord}}} D_{\mathrm{pol}}^4}{6M}.
+\]
+
+Define $W_M(z) = [\exp(\ii H(z)/\sqrt{M})]^{\otimes M}$, and for $0 \le j, k \le K$ put
+\[
+  R_M(j,k) = \langle j_M | (\mathcal{T}^{\otimes 2M})^*\!\Bigl(\prod_{p=1}^\ell W_M(z_p)\Bigr) | k_M\rangle, \qquad
+  R(j,k) = \langle j | \mathcal{G}^*\!\Bigl(\prod_{p=1}^\ell W(z_p)\Bigr) | k\rangle.
+\]
+Counting symmetric words shows that the $x^j v^k$ coefficients of $F_{\mathrm{ord}}(1/\sqrt{M})^M$ and $e^{u_{\mathrm{ord}}}$ equal $\beta_j \beta_k R_M(j,k)/\sqrt{j!k!}$ and $R(j,k)/\sqrt{j!k!}$, respectively, where $\beta_j = (\prod_{i=0}^{j-1}(1 - i/M))^{1/2}$; the second identity uses $\prod_p W(z_p) = e^{-\ii\sum_{p<q} z_p^T \Omega z_q} W(s)$ and normal ordering of $W(\sqrt{\tau}\,s)$ between unnormalized coherent vectors $\sum_j x^j \langle j|/\sqrt{j!}$ and $\sum_k v^k |k\rangle/\sqrt{k!}$. Applying the bivariate Cauchy estimate at radii $\sqrt{j}, \sqrt{k}$ (evaluating at $0$ when an index is $0$), noting $e^{j/2}\sqrt{j!}/j^{j/2} \le \sqrt{e}\,j^{1/4}$ for $j \ge 1$ by the trapezoidal lower sum for $\int_1^j \log t\,\dd t$, and using $1 - \beta_j\beta_k \le n_{\mathrm{cut}}^2/M$ and $|R_M| \le 1$, we obtain
+\begin{equation}\label{eq:W}
+  \bigl|R_M(j,k) - R(j,k)\bigr|
+  \le \frac{1}{M}\left(n_{\mathrm{cut}}^2 + \frac{3\sqrt{n_{\mathrm{cut}}}}{6}\left(\frac{4}{\sqrt{h}}\sum_{p=1}^\ell |z_p| + 2\sqrt{n_{\mathrm{cut}}}\right)^{\!4}\right). \tag{W}
+\end{equation}
+
+\subsection{Weyl inversion and sixth-moment clipping}
+For $i = 0, \dots, K$, let $B_i = |0\rangle\langle i|$ in the Fock basis. By the trace pairing \eqref{eq:plancherel} and normal ordering on the vacuum,
+\[
+  B_i = \int_{\RR^2} \kappa_i(z) W(z)\,\dd^2 z, \qquad
+  \kappa_i(z) = \frac{1}{\pi}\Tr\bigl(B_i W(-z)\bigr), \qquad
+  |\kappa_i(z)| = \frac{e^{-|z|^2/2}|z|^i}{\pi\sqrt{i!}}.
+\]
+Define $B_{i,M}$ by replacing $W(z)$ with $W_M(z)$ in the same integral. Writing $m_i = \|\kappa_i\|_1$, polar integration gives $m_i = 2^{1+i/2}\Gamma(1+i/2)/\sqrt{i!}$, $m_{i+2}/m_i = \sqrt{(i+2)/(i+1)}$, and $\int |z|^4 |\kappa_i(z)|\,\dd^2 z / m_i = (i+2)(i+4)$. Direct checks at $i=0,1$ and the induction step $(i+2)^2(i+\frac{1}{2}) \le (i+1)^2(i+\frac{5}{2})$ give $m_i \le 3(i+\frac{1}{2})^{1/4} \le 3 n_{\mathrm{cut}}^{1/4}$; under the normalized weight $|\kappa_i|/m_i$, the $L^4$-norm of $|z|$ is at most $2\sqrt{n_{\mathrm{cut}}}$.
+
+Integrating \eqref{eq:W} against the corresponding $\kappa_i(z)$ (or $\overline{\kappa_i(-z)}$ for an adjoint) for any word of length $\ell \le 6$ in $\{B_{i,M}, B_{i,M}^\dagger\}$ compares the physical expectation to its Gaussian counterpart. Multiplying up to $\ell \le 6$ factors $m_i \le 3 n_{\mathrm{cut}}^{1/4}$ gives the prefactor $3^6 n_{\mathrm{cut}}^{3/2}$, while by Minkowski's inequality the $L^4$-norm of $(4/\sqrt{h})\sum_{p=1}^\ell |z_p| + 2\sqrt{n_{\mathrm{cut}}}$ under the product normalized weight is at most $(4 \cdot 6 \cdot 2 + 2)\sqrt{n_{\mathrm{cut}}/h} = 50\sqrt{n_{\mathrm{cut}}/h}$ (explaining the factors $3^6$ and $50^4$ below). Thus for every input matrix unit $|k\rangle\langle j|$, the absolute word-expectation error is at most
+\begin{equation}\label{eq:M}
+  \frac{3^6 n_{\mathrm{cut}}^{3/2}}{M}\left(n_{\mathrm{cut}}^2 + \frac{3\sqrt{n_{\mathrm{cut}}}}{6}\,50^4\frac{n_{\mathrm{cut}}^2}{h^2}\right)
+  \le E_* := \frac{2^{32} n_{\mathrm{cut}}^4}{h^2 M}. \tag{M}
+\end{equation}
+For any purified input $\sum_{k=0}^K |\phi_k\rangle \otimes |k\rangle$ with $\sum_k \|\phi_k\|^2 = 1$, since $\sum_{j,k}\|\phi_j\|\|\phi_k\| \le n_{\mathrm{cut}}$, the resulting reference-system operator error in trace norm is at most $n_{\mathrm{cut}} E_*$.
+
+Now define the comparison-decoder operators
+\[
+  L_M = \sum_{i=0}^K |i\rangle \otimes B_{i,M}, \qquad
+  S_M = L_M^\dagger L_M, \qquad
+  D_M = L_M f_{\mathrm{clip}}(S_M), \qquad
+  f_{\mathrm{clip}}(r) = \frac{1}{\sqrt{\max(1, r)}}.
+\]
+Since $D_M^\dagger D_M = \min(S_M, I) \le I$, applying $D_M$, discarding the second output factor, and routing the missing trace $I - D_M^\dagger D_M \ge 0$ to an orthogonal flag defines a trace-preserving channel $\mathcal{D}_M$. In the limiting oscillator, $L_{\mathrm{osc}} = \sum_{i=0}^K |i\rangle \otimes B_i$ has $S_{\mathrm{osc}} = L_{\mathrm{osc}}^\dagger L_{\mathrm{osc}}$ an exact projection (as $B_j^\dagger B_i = |j\rangle\langle i|$), so $L_{\mathrm{osc}}$ implements the exact success branch of the cutoff $\mathcal{G}_K$.
+
+Fix a purified input as above. The raw success operator formed with $L_M$ has $n_{\mathrm{cut}}^2$ blocks, each involving one length-$2$ word, so it differs from the ideal success operator by at most $n_{\mathrm{cut}}^3 E_*$ in trace norm. We may assume $n_{\mathrm{cut}}^3 E_* \le 1$ (otherwise \eqref{eq:T} is trivial). Then the raw vector produced by $L_M$ on a purification of the physical output has norm at most $\sqrt{2}$, the clipped vector produced by $D_M$ has norm at most $1$, and their squared distance satisfies
+\[
+  \bigl\langle (\sqrt{S_M} - I)_+^2 \bigr\rangle
+  \le \bigl\langle S_M (S_M - I)^2 \bigr\rangle
+  \le (n_{\mathrm{cut}}^3 + 2n_{\mathrm{cut}}^2 + n_{\mathrm{cut}})\,n_{\mathrm{cut}} E_*
+  \le 4 n_{\mathrm{cut}}^4 E_*,
+\]
+expanding the degree-$3$ polynomial in $S_M$ (words of length at most $6$ in $B_{i,M}, B_{i,M}^\dagger$), applying \eqref{eq:M}, and using $S_{\mathrm{osc}}(S_{\mathrm{osc}} - I)^2 = 0$. Since $\||\psi\rangle\langle\psi| - |\phi\rangle\langle\phi|\|_1 \le \|\psi - \phi\|(\|\psi\| + \|\phi\|)$ and $\sqrt{2}+1 < 3$, tracing out unused factors bounds the trace-norm change from clipping by $6 n_{\mathrm{cut}}^2 \sqrt{E_*}$. Because both channels preserve the reference marginal, the flag-block difference is the negative partial trace of the success difference, so the half trace norm of the total output difference is at most
+\[
+  n_{\mathrm{cut}}^3 E_* + 6 n_{\mathrm{cut}}^2 \sqrt{E_*}
+  \le 7 n_{\mathrm{cut}}^2 \sqrt{E_*}
+  \le \frac{2^{19} n_{\mathrm{cut}}^4}{h\sqrt{M}}.
+\]
+Since the diamond norm of a difference of trace-preserving completely positive maps is attained on a pure input with an auxiliary reference (via off-diagonal Hermitian embedding and spectral decomposition), this proves \eqref{eq:T}.
+
+\paragraph{Explicit rate consequence}
+With $c_* = (h/40)e^{-B/2}$ and $K = \lceil e^{40B}\rceil$ from Lemma~\ref{lem:oscillator}, taking
+\[
+  M = \left\lceil 2^{38}(K+1)^8 h^{-2} (10/c_*)^4 \right\rceil
+\]
+makes \eqref{eq:T} at most $\varepsilon_{\mathrm{tr}} = (c_*/10)^2$. By \cite[Lemma~2]{Win16}, the qubit-reference conditional entropy shifts by at most $2\varepsilon_{\mathrm{tr}}\log 2 + (1+\varepsilon_{\mathrm{tr}})\log(1+\varepsilon_{\mathrm{tr}}) - \varepsilon_{\mathrm{tr}}\log\varepsilon_{\mathrm{tr}} \le 5\sqrt{\varepsilon_{\mathrm{tr}}} = c_*/2$, so the common encoded state has coherent information at least $c_*/2$ \emph{before} the comparison decoder by data processing, uniformly across all compatible resource states.
+
+% =========================================================================
+\section{A single forward protocol for a compound source}\label{sec:compound}
+% =========================================================================
+
+Fix two signed observables $(A_0, A_1)$ on Alice's register and $(B_0, B_1)$ on Bob's register of known finite dimensions (such as the compressed path observables of Lemma~\ref{lem:compression}). Write $\mathcal{X}_\gamma$ for the nonempty compact set of all bipartite states on those registers achieving $S_{\mathrm{fixed}}(\omega) \ge 2 + \gamma$. A compound source emits $\omega^{\otimes n}$ for one unknown $\omega \in \mathcal{X}_\gamma$; the distillation protocol, including all sender operations, must work identically for every $\omega \in \mathcal{X}_\gamma$.
+
+\begin{proposition}[Universal strict one-way compound distillation]\label{prop:compound}
+There exist constants $r_\gamma, b_\gamma > 0$ and, for every sufficiently large $n$, a single trace-preserving strictly one-way ($A \to B$) LOCC protocol on $n$ pairs whose output has overlap at least $1 - e^{-b_\gamma n}$ with $\lfloor r_\gamma n \rfloor$ Bell pairs for every $\omega \in \mathcal{X}_\gamma$. Once the compressed registers and observables are fixed from the score gap, no parameter depends on the original dimensions or on the source state.
+\end{proposition}
+
+\begin{proof}
+Set $h = 2 - 2/(1+\gamma/2)^2$ from Section~\ref{sec:bell}, take $B, K$ and the common cutoff purification from Lemma~\ref{lem:oscillator}, put $c_* = (h/40)e^{-B/2}$, and choose $M = \lceil 2^{38}(K+1)^8 h^{-2}(10/c_*)^4\rceil$ as at the end of Section~\ref{sec:transfer}. Let $m = 2M$ be the block length of the paired encoding using the fixed two-qubit letters $|00\rangle$ and $(|10\rangle + \ii|01\rangle)/\sqrt{2}$.
+
+Alice prepares the encoded cutoff purification locally, retaining its qubit reference $R$. On each of the $m$ encoded qubits she executes the deterministic flagged Bell-measurement interface of Section~\ref{sec:bell} with a fresh resource pair, forwarding the Jordan sector labels and $2$-bit Bell outcomes to Bob. Bob retains his quantum systems and all classical flags, denoted collectively by $B'$. On input $\omega^{\otimes m}$, linearity and the channel identity of Section~\ref{sec:bell} yield an output $\varrho_\omega$ on $RB'$ equal to the encoded purification passed through $\mathcal{T}_\sigma^{\otimes m}$.
+
+Applying the channel-dependent comparison decoder $\mathcal{D}_M$ of Lemma~\ref{lem:transfer} to $B'$ purely for analysis (data processing cannot increase coherent information $I_c(R \rangle B')_{\varrho} := S(\varrho_{B'}) - S(\varrho_{RB'})$) and combining Lemma~\ref{lem:oscillator} with the transfer margin above yields
+\[
+  \inf_{\omega \in \mathcal{X}_\gamma} I_c(R \rangle B')_{\varrho_\omega}
+  \ge \mu := \frac{h}{80}\,e^{-B/2} \quad \text{(in nats)}.
+\]
+Neither party needs to know or infer the comparison decoder, and a copy of a classical flag held by a reference does not alter this marginal.
+
+Now apply the exponential direct coding theorem for one-way compound entanglement distillation of Boche and Jan{\ss}en \cite[Prop.~18, pp.~15--16]{BJ14} to the fixed-dimension compact family $\{\varrho_\omega : \omega \in \mathcal{X}_\gamma\}$ with coherent-information floor $a_{\mathrm{bits}} = \mu/\ln 2$ bits per block. In \cite[Eq.~(97)]{BJ14}, the regularized rate optimizes a single sender instrument before taking the infimum over the compound set; choosing the single-outcome identity instrument in \cite[Eqs.~(24)--(27)]{BJ14} uses additivity of coherent information on tensor powers to give rate at least $a_{\mathrm{bits}}$ uniformly across the family. Hence by \cite[Eq.~(96)]{BJ14} (whose fidelity in Eqs.~(1)--(2) is squared fidelity, matching our overlap on pure targets), for $R_0 = a_{\mathrm{bits}}/2$ there exists $\kappa_{\mathrm{out}} > 0$ such that for all sufficiently large $\ell$ one Alice-to-Bob LOCC channel maps every $\varrho_\omega^{\otimes \ell}$ to overlap at least $1 - 2^{-\kappa_{\mathrm{out}}\ell}$ with a maximally entangled target of Schmidt rank at least $2^{R_0 \ell}$.
+
+Grouping $n$ resource pairs into $\ell = \lfloor n/m\rfloor$ disjoint blocks (discarding the remainder) and applying deterministic one-way rank truncation from Schmidt rank $D_{\mathrm{big}}$ to $d_{\mathrm{tar}} \le D_{\mathrm{big}}$ (Alice measures the equally weighted projections onto all size-$d_{\mathrm{tar}}$ computational-basis subsets and forwards the chosen subset for relabeling) achieves rate
+\[
+  r_\gamma = \frac{\mu}{4m\ln 2}
+\]
+for all sufficiently large $n$, with exponential error $e^{-b_\gamma n}$ after absorbing fixed constants into $b_\gamma > 0$. (Appendix~\ref{app:outer} supplies a fully explicit finite-length replacement for \cite[Prop.~18]{BJ14}.)
+\end{proof}
+
+\paragraph{Independent copies in arbitrary original dimensions}
+If an i.i.d.\ source with fixed unknown measurements attains CHSH score at least $2 + \delta$, applying Lemma~\ref{lem:compression} with $L = \lceil 2\pi/\sqrt{\delta}\rceil$ gives $1 - c_D^2 \le \delta/16$, so the compressed score is at least $c_D^2(2+\delta) \ge 2 + 3\delta/4$. Proposition~\ref{prop:compound} at $\gamma = \delta/4$ then delivers universal strictly one-way distillation with no dependence on the original dimensions; interchanging Alice and Bob reverses the communication direction.
+
+% =========================================================================
+\section{Sampling and certifying an adaptive source}\label{sec:adaptive}
+% =========================================================================
+
+\subsection{Model and guarantee}\label{sec:adaptive-model}
+Each of $4n$ sequential rounds produces a bipartite quantum system. The source may hold arbitrary quantum memory, purify its emissions, and adapt each emission using all earlier real test choices, inputs, and outcomes. Local Hilbert-space dimensions and measurement pairs may vary with both the round index and the available public classical history; we assume finite-dimensional systems, with no common dimension bound. The source commits each pair before learning whether that round is tested and before independent uniform test inputs $x,y \in \{0,1\}$ are drawn, and has no access to future private randomness.
+
+For each round and available public classical history, each site has two binary measurement effects (one per setting, with the complementary effect giving the opposite outcome). On a tested round, joint effects are products across wings. No communication during a test and no later access to stored systems by the devices or source are permitted. In particular, \emph{the measurement effects act on the arriving systems alone, with no hidden classical or quantum cross-round carryover inside the measurement devices that can be correlated with the source}. The measurement pair that would apply on a stored round is fixed by the same public history as if tested; no test outcome is required on stored rounds.
+
+A uniformly random subset of $2n$ rounds is selected without replacement for real testing, keeping the schedule hidden until each round's decision is revealed. Each real test uses fresh independent uniform settings $x,y \in \{0,1\}$, returns $a,b \in \{\pm 1\}$, and records the signed score $X = 4(-1)^{xy}ab$, whose expectation equals the CHSH expression. Let $T$ be the average of the $2n$ real scores. Fix $0 < \delta < 2\sqrt{2} - 2$ and accept if $T \ge 2 + \delta$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:adaptive}]
+Set $L = \lceil 2\pi/\sqrt{\delta}\rceil$, $D = 2L + 1$, $c_D = \cos(\pi/(D+1))$, and $\gamma = \delta/4$, and let $r_\gamma, b_\gamma > 0$ be the constants of Proposition~\ref{prop:compound} for the fixed compressed observables $(B_0, B_1)$ of Lemma~\ref{lem:compression}. We establish the stronger bound with $(4n+1)(2n+1)$ in place of $(4n+1)^2$ and intentionally loosen $(4n+1)(2n+1) \le (4n+1)^2$ in Theorem~\ref{thm:adaptive}.
+
+\paragraph{Step 1: Uniform post-compression test on arbitrary stored registers}
+Consider first an arbitrary joint state on $2n$ pairs of the fixed compressed registers $\CC^D \otimes \CC^D$. Apply a uniformly random permutation to the $2n$ pairs, run an auxiliary CHSH test using $(B_0, B_1)$ on the first $n$ pairs (with empirical average $T'$), and run the compound protocol of Proposition~\ref{prop:compound} on the last $n$ pairs (ignoring $T'$). Call \emph{failure} the complementary outcome of the mathematical test $\{\Phi, I - \Phi\}$ on the output (never physically performed). The probability of $\{T' \ge 2 + \delta/2 \text{ and failure}\}$ is a positive linear functional of the $2n$-pair state.
+
+On any tensor power $\sigma^{\otimes 2n}$, this probability is at most
+\[
+  e^{-n\delta^2/512} + e^{-b_\gamma n}:
+\]
+if $S_{\mathrm{fixed}}(\sigma) < 2 + \delta/4$, Hoeffding's inequality at slack $\delta/4$ for $n$ independent scores in $[-4,4]$ bounds $\Pr(T' \ge 2 + \delta/2)$ by $e^{-n\delta^2/512}$; otherwise Proposition~\ref{prop:compound} bounds the failure probability by $e^{-b_\gamma n}$. The same bound holds on any mixture of tensor powers.
+
+To extend this to arbitrary permutation-invariant states, we apply the state form of the Christandl--K\"onig--Renner postselection lemma \cite{CKR09} \emph{after} compression. Put $d_{\mathrm{pair}} = D^2$ and let $\bar{\rho}$ be the permutation average of the $2n$-pair compressed state. Its canonical purification (vectorizing $\sqrt{\bar{\rho}}$) is invariant under simultaneous permutations of systems and copies (since $\sqrt{\bar{\rho}}$ commutes with real permutation matrices), hence lies in the symmetric subspace of $(\CC^{d_{\mathrm{pair}}^2})^{\otimes 2n}$. By unitary invariance on that irreducible subspace and trace normalization,
+\[
+  \Pi_{\mathrm{sym}} = \binom{2n + d_{\mathrm{pair}}^2 - 1}{2n}\int (|\psi\rangle\langle\psi|)^{\otimes 2n}\,\dd\psi
+\]
+for Haar measure on unit vectors in $\CC^{d_{\mathrm{pair}}^2}$. Bounding the projector onto the canonical purification by $\Pi_{\mathrm{sym}}$ and tracing out the purifying copies dominates $\bar{\rho}$ by $\binom{2n + D^4 - 1}{2n}$ times a mixture of tensor powers. Positivity of the event functional yields
+\begin{equation}\label{eq:ckr-term}
+  \Pr\bigl(T' \ge 2 + \delta/2 \text{ and failure}\bigr)
+  \le \binom{2n + D^4 - 1}{2n}\bigl(e^{-n\delta^2/512} + e^{-b_\gamma n}\bigr),
+\end{equation}
+with a polynomial factor completely independent of the original local dimensions.
+
+\paragraph{Step 2: Hidden-mock martingale and adaptive comparison}
+In the actual procedure, the parties locally compress the $2n$ stored pairs, apply a uniformly random permutation (Alice forwards the permutation to Bob), discard the first $n$ permuted pairs, and run the compound protocol on the remaining $n$. For analysis, call the $n$ discarded pairs \emph{mock} sites and insert the auxiliary compressed CHSH test on them while ignoring its outcomes; measuring and forgetting leaves the marginal on the real transcript and distillation output strictly unchanged.
+
+Analyze this enlarged experiment in two ways:
+\begin{enumerate}
+\item \emph{Conditioning on the real record:} Given all real test locations, inputs, and outputs, the compressed stored state is arbitrary, and the hidden mock subset is uniformly random and independent of it (chosen after all real tests). Hence \eqref{eq:ckr-term} bounds $\Pr(T' \ge 2 + \delta/2 \text{ and failure})$ even after averaging over all real records.
+\item \emph{Comparing $T$ and $T'$ during generation:} Equivalently, draw a hidden uniformly balanced schedule of $2n$ real tests, $n$ mock tests, and $n$ kept sites in advance; reveal only the real-versus-stored bit after the source commits each pair, keeping the mock-versus-kept split hidden. Moving each mock compression and measurement to right after its pair arrives leaves the joint law unchanged even when the source is entangled with storage: along every fixed real transcript branch, all subsequent source and real-device completely positive maps act on disjoint factors with controls depending only on real data, so they commute with the hidden mock operations.
+\end{enumerate}
+
+First evaluate the same strategy under \emph{independent} private labels choosing $(\text{real}, \text{mock}, \text{kept})$ with probabilities $(\frac{1}{2}, \frac{1}{4}, \frac{1}{4})$ on each of the $4n$ rounds (extending operations arbitrarily outside balanced histories). Condition on all prior real and virtual data and on the arrival of round~$i$. If $\xi_i$ is the conditional expected real score on round~$i$, then by \eqref{eq:pullback} the conditional expected compressed mock score is exactly $c_D^2 \xi_i$, regardless of correlations with prior rounds. Letting $X_i$ be the signed score on real or mock rounds (and $0$ on kept rounds), the increments
+\[
+  Y_i = 2c_D^2 \1_{\{i\text{ real}\}} X_i - 4\1_{\{i\text{ mock}\}} X_i
+\]
+form a martingale difference sequence with $|Y_i| \le 16$. Whenever the label counts are balanced ($2n$ real, $n$ mock, $n$ kept), $\sum_{i=1}^{4n} Y_i = 4n(c_D^2 T - T')$. On $\{T \ge 2 + \delta,\, T' < 2 + \delta/2\}$, since $T \le 4$ and $1 - c_D^2 \le \delta/16$, we have $4n(c_D^2 T - T') \ge n\delta$. Azuma's inequality applied \emph{before} conditioning bounds the joint probability of $\{T \ge 2 + \delta,\, T' < 2 + \delta/2 \text{ and balanced counts}\}$ by $\exp(-n\delta^2/2048)$.
+
+In the independent-label experiment, the probability of balanced counts is at least $1/[(4n+1)(2n+1)]$ (counting real sites among $4n$, then mock sites among the remaining $2n$; each central binomial probability is at least the reciprocal of the number of possible counts). Conditioning on balance recovers the exact uniformly balanced schedule and joint transcript law, giving
+\[
+  \Pr(T \ge 2 + \delta \text{ and } T' < 2 + \delta/2)
+  \le (4n+1)(2n+1)e^{-n\delta^2/2048}
+  \le (4n+1)^2 e^{-n\delta^2/2048}.
+\]
+Finally, since $\{T \ge 2+\delta \text{ and failure}\} \subseteq \{T \ge 2+\delta,\, T' < 2+\delta/2\} \cup \{T' \ge 2+\delta/2 \text{ and failure}\}$ and the mock outcomes never enter the protocol, adding the two bounds completes the proof of Theorem~\ref{thm:adaptive}.
+\end{proof}
+
+\begin{proposition}[General threshold parameters]\label{prop:general-thresholds}
+The proof of Theorem~\ref{thm:adaptive} applies verbatim for any compression parameter $L \ge 1$ ($D = 2L+1$, $c_D = \cos(\pi/(D+1))$) and any real, mock, and compound thresholds $t_{\mathrm{acc}}, t_{\mathrm{mock}}, t_{\mathrm{comp}}$ satisfying $\eta_1 := c_D^2 t_{\mathrm{acc}} - t_{\mathrm{mock}} > 0$ and $\eta_2 := t_{\mathrm{mock}} - t_{\mathrm{comp}} > 0$ (with $t_{\mathrm{comp}} > 2$ and compound rate/error constants $r_{\mathrm{comp}}, b_{\mathrm{comp}}$ at gap $\gamma = t_{\mathrm{comp}} - 2$): on $\{T \ge t_{\mathrm{acc}}\}$, the joint acceptance-and-failure probability for $\lfloor r_{\mathrm{comp}} n \rfloor$ Bell pairs is bounded by
+\[
+  (4n+1)^2 e^{-n\eta_1^2/128}
+  + \binom{2n + D^4 - 1}{2n}\bigl(e^{-n\eta_2^2/32} + e^{-b_{\mathrm{comp}} n}\bigr)
+\]
+for all sufficiently large $n$ (and with $e^{-b_{\mathrm{comp}} n}$ replaced by $E(n)$ from Proposition~\ref{prop:outer} for every finite $n$ at least the inner block length $m_{\mathrm{blk}}$).
+\end{proposition}
+
+\subsection{Operational interpretation, onset size, and interface remarks}\label{sec:adaptive-remarks}
+\paragraph{Size of the bound}
+Writing $\lambda_0 = \min(\delta^2/2048, b_\gamma)$ and bounding $\binom{2n+D^4-1}{2n} \le (2n+1)^{D^4-1}$ (counting weak compositions), the error bound in Theorem~\ref{thm:adaptive} is at most $3e^{-\lambda_0 n/2}$ whenever $(D^4 - 1)\log(4n+1) \le \lambda_0 n/2$. As $\delta \to 0$, $D^4 \sim 256\pi^4/\delta^2$, and the asymptotic outer theorem \cite{BJ14} supplies neither a numerical $b_\gamma$ nor an onset length; Appendix~\ref{app:outer} supplies a fully explicit finite-length outer bound.
+
+\paragraph{Certification vs.\ basis-free implementation}
+For the \emph{certification} claim, the verifier uses only classical test statistics: the local compression channels witnessing distillability exist mathematically for the actual public-history measurement realization (and any shared public history forms part of the classical side information available prior to distillation). We do not assert that unknown measurements can be reconstructed from classical statistics alone. For \emph{basis-free extraction}, assuming the signed measurements are reflections and local controlled calls to each stored site's reflections at the corresponding history are available, Lemma~\ref{lem:compression} gives a fixed local circuit, after which all operations depend only on $\delta$ and $n$. If testing itself is also to be strictly forward ($A \to B$), Alice's interface uses only her local history and Bob's only local and forward-available data: Alice privately draws the schedule, forwards each round's test/store decision on time, discloses test inputs and outputs only after both outputs of that round are fixed, and runs her distillation maps unconditionally while Bob holds the accept decision (announcing acceptance back to Alice is a separate task).
+
+\paragraph{Trace-distance decoupling and completeness}
+Let $p_{\mathrm{acc}} = \Pr(\mathrm{accept})$ and let $\varepsilon_n$ denote the upper bound in Theorem~\ref{thm:adaptive}. When $p_{\mathrm{acc}} > 0$, the conditional overlap satisfies $F_{\mathrm{acc}} \ge 1 - \varepsilon_n / p_{\mathrm{acc}}$. Projecting a purification of the normalized accepted state (including any purifying reference and public transcript) onto the Bell target $\Phi$ and normalizing yields a product state at half trace distance at most $\sqrt{1 - F_{\mathrm{acc}}}$; replacing its side-information marginal by the original marginal costs at most another $\sqrt{1 - F_{\mathrm{acc}}}$ by contractivity (trivially true if $F_{\mathrm{acc}} = 0$). Multiplying by $p_{\mathrm{acc}}$ shows that the accepted subnormalized state differs from $\Phi$ tensored with its original subnormalized side information by at most $2\sqrt{p_{\mathrm{acc}}\varepsilon_n}$ in half trace norm. Branchwise, Markov's inequality bounds the probability of accepting with conditional infidelity exceeding $\sqrt{\varepsilon_n}$ by $\sqrt{\varepsilon_n}$. On the completeness side, for honest i.i.d.\ pairs with expected score at least $2 + \delta + \zeta$ ($\zeta > 0$), Hoeffding's inequality bounds the rejection probability on the $2n$ real tests by $\exp(-n\zeta^2/16)$; soundness against adaptive sources requires no lower bound on $p_{\mathrm{acc}}$.
+
+
+% =========================================================================
+\section{Two certified low-energy witnesses inside the weak-violation regime}\label{sec:finite-inputs}
+% =========================================================================
+
+While Lemma~\ref{lem:oscillator} establishes a universal positive floor for every $\delta > 0$, its general excitation cutoff $K = \lceil e^{40B}\rceil$ is astronomical. We now prove Theorem~\ref{thm:witnesses} using two explicit low-energy common Fock-pair purifications that operate inside the weak-violation gap $2 < S \le S_* \approx 2.206$.
+
+Write $\eta = 1/\tau$ and $r = y/\tau$. Complete positivity \eqref{eq:gaussian-cone} reads $|1 - \eta| \le r$, and compressed CHSH score $S$ implies $r \le 8/S^2 - 1$. For Fock levels $m, m+d$ ($d \ge 1$) and weight $p \in (0,1)$, take the two-level purification
+\[
+  \sqrt{p}\,|0, m\rangle + \sqrt{1-p}\,|1, m+d\rangle,
+\]
+whose first register is a qubit reference. Table~\ref{tab:witnesses} lists the uniform lower bounds certified \emph{before} any output cutoff (sufficient conditions on compressed score $S$ via $r \le 8/S^2 - 1$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Levels $\{m, m+d\}$ & Weight $p$ & Mean input number & Range of $r$ & Sufficient compressed $S$ & Certified $I_c$ (nats) \\
+\midrule
+$\{0, 1\}$  & $1/3$ & $2/3$  & $r \le 2/3$   & $\sqrt{24/5} \approx 2.191$  & $> 1/500$ \\
+$\{5, 16\}$ & $1/2$ & $21/2$ & $r \le 18/25$ & $\sqrt{200/43} \approx 2.157$ & $> 1/1000$ \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{Two low-energy common Fock-pair purifications certifying positive coherent information across the entire Gaussian channel continuum inside the weak-violation regime.}
+\label{tab:witnesses}
+\end{table}
+
+\subsection{Covering the continuum by receiver degradation}
+Given any physical channel $(\eta, r)$ with $|1 - \eta| \le r \le r_{\max}$, post-composing the channel with a quantum-limited attenuator or amplifier of power gain $\eta / \eta_j$ transforms the parameters via \eqref{eq:gaussian-channel} to
+\[
+  \tau' = \frac{1}{\eta_j}, \qquad
+  y' = \frac{\eta}{\eta_j} y + \left|1 - \frac{\eta}{\eta_j}\right|, \qquad
+  r' = r + |\eta_j - \eta|.
+\]
+Whenever $r_j \ge r'$, adding an independent classical Gaussian displacement of covariance $(r_j - r')I/\eta_j$ yields the exact grid channel $(\eta_j, r_j)$ by receiver processing alone. Setting $\eta_j = 1 + j/100$ with the finite covering grids in Table~\ref{tab:grids} (spacing $1/100$, so $r_j = r_{\max} + 1/200$), each grid covers $[1 - r_{\max}, 1 + r_{\max}]$ within distance $1/200$, satisfies $|1 - \eta_j| \le r_j$, and projects the grid output onto levels $0, \dots, C$ (routing overflow into one orthogonal flag carrying the unnormalized reference state). By data processing, the coherent information of the true uncut channel dominates that of the flagged grid output (a one-sided comparison; truncation is applied \emph{after} receiver degradation and is never commuted with it). Figure~\ref{fig:gaussian-profiles} displays the parameter geometry and the exact certified coherent-information curves across all $280$ grid points.
+
+% fig2_gaussian_profiles.tex — Vertically Stacked 2-Panel Figure:
+%   Panel (a): Gaussian channel parameter plane (eta, r) with CP cone, CHSH ceilings, and certified grids
+%   Panel (b): Verified coherent information lower bounds I_c(eta_j, r_j) across all 280 grid channels
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % ---------- PANEL (a): Parameter plane (eta, r) ----------
+  \begin{axis}[
+    name=pa,
+    width=12.6cm, height=5.5cm, scale only axis,
+    xmin=0.15, xmax=1.85, ymin=0.0, ymax=1.08,
+    xtick={0.2,0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8},
+    xtick pos=bottom,
+    xticklabels={},
+    ytick={0,0.2,0.4,0.6,0.8,1.0},
+    ylabel={Noise ratio $r = y/\tau$},
+    ylabel style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    axis on top=true,
+    title={\textbf{(a)} CHSH-induced Gaussian channel region $|1-\eta| \le r \le 8/S^2 - 1$ and certified grids},
+    title style={font=\footnotesize, yshift=-2pt},
+  ]
+    % Unphysical non-CP region r < |1 - eta| (pale red)
+    \fill[ruledPrior] (axis cs:0.15,0.0) -- (axis cs:1.0,0.0) -- (axis cs:0.15,0.85) -- cycle;
+    \fill[ruledPrior] (axis cs:1.0,0.0) -- (axis cs:1.85,0.0) -- (axis cs:1.85,0.85) -- cycle;
+    % Classical / non-violating ceiling r > 1 (pale red)
+    \fill[ruledPrior] (axis cs:0.15,1.0) rectangle (axis cs:1.85,1.08);
+    % General uniform harmonic-measure witness region: 0.72 <= r <= 1, |1-eta|<=r (pale green)
+    \fill[provedPrior] (axis cs:0.28,0.72) -- (axis cs:0.15,0.85) -- (axis cs:0.15,1.0) -- (axis cs:1.85,1.0) -- (axis cs:1.85,0.85) -- (axis cs:1.72,0.72) -- cycle;
+    % Fock {5,16} certified region: 2/3 <= r <= 18/25 = 0.72 (medium green)
+    \fill[provedMid] (axis cs:0.3333,0.6667) -- (axis cs:0.28,0.72) -- (axis cs:1.72,0.72) -- (axis cs:1.6667,0.6667) -- cycle;
+    % Fock {0,1} certified region: |1-eta| <= r <= 2/3 (bold green)
+    \fill[provedNow!78!white] (axis cs:1.0,0.0) -- (axis cs:0.3333,0.6667) -- (axis cs:1.6667,0.6667) -- cycle;
+
+    % CP boundary lines r = |1 - eta|
+    \draw[thick, black] (axis cs:0.15,0.85) -- (axis cs:1.0,0.0) -- (axis cs:1.85,0.85);
+    % Classical ceiling r = 1 (S = 2)
+    \draw[thick, black] (axis cs:0.15,1.0) -- (axis cs:1.85,1.0);
+    % Witness ceilings r = 18/25 = 0.72 and r = 2/3 = 0.6667
+    \draw[thick, black!80] (axis cs:0.28,0.72) -- (axis cs:1.72,0.72);
+    \draw[thick, black!80] (axis cs:0.3333,0.6667) -- (axis cs:1.6667,0.6667);
+
+    % Certified horizontal grid segments r_j = 29/40 = 0.725 and r_j = 403/600 = 0.6717
+    \draw[line width=1.6pt, blue!75!black, densely dashed] (axis cs:0.28,0.725) -- (axis cs:1.72,0.725);
+    \draw[line width=1.6pt, green!30!black, densely dotted] (axis cs:0.33,0.6717) -- (axis cs:1.67,0.6717);
+
+    % Receiver degradation illustration safely inside the green triangle (zero box overlap)
+    \filldraw[fill=white, draw=black, thick] (axis cs:1.38,0.44) circle (2.0pt);
+    \draw[-stealth, thick, black] (axis cs:1.38,0.46) -- (axis cs:1.39,0.655);
+    \filldraw[fill=green!30!black, draw=black, thin] (axis cs:1.39,0.6717) circle (2.0pt);
+    \node[anchor=east, font=\tiny, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.5pt, draw=black!35] at (axis cs:1.345,0.505) {receiver degradation};
+
+    % Region labels (all safely inside polygons with high color & grayscale contrast)
+    \node[font=\scriptsize, text=black!85] at (axis cs:0.86,1.038) {Classical ($S \le 2$, $r \ge 1$)};
+    \node[font=\scriptsize, text=black!90] at (axis cs:1.00,0.89) {Uniform oscillator witness (\S\ref{sec:oscillator}): all $S > 2$ ($r < 1$)};
+    \node[font=\tiny\bfseries, text=blue!75!black, anchor=west] at (axis cs:0.30,0.772) {Grid $r_j = 29/40$ ($145$ pts, $\{5,16\}$, $S \ge 2.157$)};
+    \node[font=\tiny\bfseries, text=green!25!black, fill=white, fill opacity=0.88, text opacity=1, inner sep=1.3pt, draw=black!25, anchor=west] at (axis cs:0.44,0.605) {Grid $r_j = 403/600$ ($135$ pts, $\{0,1\}$)};
+    \node[font=\scriptsize\bfseries, text=white, align=center] at (axis cs:0.93,0.41) {Certified Fock $\{0,1\}$ region\\[-1pt]{\tiny ($r \le 2/3$, $S \ge 2.191$)}};
+    \node[font=\scriptsize, text=black!80, align=center] at (axis cs:0.42,0.19) {Unphysical\\($r < |1-\eta|$)};
+    \node[font=\scriptsize, text=black!80, align=center] at (axis cs:1.58,0.19) {Unphysical\\($r < |1-\eta|$)};
+
+    % Apex Bell state marker with clean side callout
+    \filldraw[fill=provedNow, draw=black, thick] (axis cs:1.0,0.0) circle (2.6pt);
+    \node[font=\tiny\bfseries, text=black!90, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.1pt, draw=black!35] (bellbl) at (axis cs:1.00,0.205) {Bell ($S=2\sqrt{2}$)};
+    \draw[-stealth, thin, black] (bellbl.south) -- (axis cs:1.0,0.032);
+  \end{axis}
+
+  % ---------- PANEL (b): Exact certified I_c(eta_j, r_j) curves ----------
+  \begin{axis}[
+    name=pb,
+    at={(pa.south west)}, anchor=north west, yshift=-1.05cm,
+    width=12.6cm, height=5.1cm, scale only axis,
+    xmin=0.15, xmax=1.85,
+    ymode=log, ymin=4.5e-4, ymax=0.22,
+    xtick={0.2,0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8},
+    ytick={1e-3,2e-3,1e-2,1e-1},
+    yticklabels={$10^{-3}$,$2\cdot 10^{-3}$,$10^{-2}$,$10^{-1}$},
+    xlabel={Inverse transmissivity $\eta = 1/\tau$},
+    ylabel={Certified $I_c$ lower bound (nats)},
+    xlabel style={font=\footnotesize},
+    ylabel style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    grid=major, grid style={gray!22},
+    axis on top=false,
+    title={\textbf{(b)} Certified coherent-information lower bounds across all $280$ grid channels (\S\ref{sec:finite-inputs}, App.~\ref{app:integer})},
+    title style={font=\footnotesize, yshift=-2pt},
+    legend style={at={(0.50,0.97)}, anchor=north, font=\scriptsize, fill=white, fill opacity=0.94, draw=black!40, cells={anchor=west}},
+  ]
+    % Exact verified data curves
+    \addplot[line width=1.4pt, provedNow] coordinates {(0.33,0.11816388) (0.34,0.10957924) (0.35,0.10299089) (0.36,0.09732491) (0.37,0.09226707) (0.38,0.08766159) (0.39,0.08341500) (0.40,0.07946503) (0.41,0.07576719) (0.42,0.07228821) (0.43,0.06900223) (0.44,0.06588864) (0.45,0.06293063) (0.46,0.06011424) (0.47,0.05742769) (0.48,0.05486095) (0.49,0.05240534) (0.50,0.05005333) (0.51,0.04779827) (0.52,0.04563432) (0.53,0.04355625) (0.54,0.04155940) (0.55,0.03963956) (0.56,0.03779294) (0.57,0.03601611) (0.58,0.03430592) (0.59,0.03265950) (0.60,0.03107423) (0.61,0.02954770) (0.62,0.02807768) (0.63,0.02666211) (0.64,0.02529909) (0.65,0.02398686) (0.66,0.02272378) (0.67,0.02150831) (0.68,0.02033905) (0.69,0.01921465) (0.70,0.01813388) (0.71,0.01709559) (0.72,0.01609868) (0.73,0.01514213) (0.74,0.01422500) (0.75,0.01334638) (0.76,0.01250544) (0.77,0.01170140) (0.78,0.01093350) (0.79,0.01020105) (0.80,0.00950340) (0.81,0.00883995) (0.82,0.00821010) (0.83,0.00761334) (0.84,0.00704914) (0.85,0.00651703) (0.86,0.00601659) (0.87,0.00554738) (0.88,0.00510903) (0.89,0.00470119) (0.90,0.00432351) (0.91,0.00397569) (0.92,0.00365745) (0.93,0.00336854) (0.94,0.00310870) (0.95,0.00287774) (0.96,0.00267545) (0.97,0.00250167) (0.98,0.00235624) (0.99,0.00223904) (1.00,0.00214994) (1.01,0.00208887) (1.02,0.00205575) (1.03,0.00205052) (1.04,0.00207315) (1.05,0.00212364) (1.06,0.00220198) (1.07,0.00230821) (1.08,0.00244236) (1.09,0.00260450) (1.10,0.00279473) (1.11,0.00301313) (1.12,0.00325985) (1.13,0.00353502) (1.14,0.00383882) (1.15,0.00417144) (1.16,0.00453309) (1.17,0.00492402) (1.18,0.00534448) (1.19,0.00579478) (1.20,0.00627522) (1.21,0.00678615) (1.22,0.00732795) (1.23,0.00790101) (1.24,0.00850579) (1.25,0.00914275) (1.26,0.00981239) (1.27,0.01051528) (1.28,0.01125199) (1.29,0.01202316) (1.30,0.01282946) (1.31,0.01367164) (1.32,0.01455046) (1.33,0.01546678) (1.34,0.01642150) (1.35,0.01741560) (1.36,0.01845012) (1.37,0.01952619) (1.38,0.02064504) (1.39,0.02180799) (1.40,0.02301646) (1.41,0.02427200) (1.42,0.02557629) (1.43,0.02693118) (1.44,0.02833865) (1.45,0.02980090) (1.46,0.03132034) (1.47,0.03289962) (1.48,0.03454168) (1.49,0.03624978) (1.50,0.03802757) (1.51,0.03987914) (1.52,0.04180912) (1.53,0.04382278) (1.54,0.04592614) (1.55,0.04812621) (1.56,0.05043116) (1.57,0.05285069) (1.58,0.05539644) (1.59,0.05808267) (1.60,0.06092724) (1.61,0.06395308) (1.62,0.06719079) (1.63,0.07068309) (1.64,0.07449397) (1.65,0.07872982) (1.66,0.08360470) (1.67,0.08984797)};
+    \addlegendentry{$\{0,1\}$ ($p=1/3$, $C=48$, $r_j=403/600$)}
+
+    \addplot[line width=1.4pt, blue!75!black, densely dashed] coordinates {(0.28,0.11395222) (0.29,0.10436173) (0.30,0.09687046) (0.31,0.09051578) (0.32,0.08493389) (0.33,0.07993147) (0.34,0.07538872) (0.35,0.07122431) (0.36,0.06737953) (0.37,0.06381012) (0.38,0.06048158) (0.39,0.05736631) (0.40,0.05444176) (0.41,0.05168916) (0.42,0.04909272) (0.43,0.04663893) (0.44,0.04431612) (0.45,0.04211414) (0.46,0.04002408) (0.47,0.03803804) (0.48,0.03614899) (0.49,0.03435064) (0.50,0.03263731) (0.51,0.03100389) (0.52,0.02944572) (0.53,0.02795854) (0.54,0.02653847) (0.55,0.02518195) (0.56,0.02388569) (0.57,0.02264665) (0.58,0.02146205) (0.59,0.02032927) (0.60,0.01924592) (0.61,0.01820975) (0.62,0.01721867) (0.63,0.01627075) (0.64,0.01536416) (0.65,0.01449722) (0.66,0.01366834) (0.67,0.01287604) (0.68,0.01211895) (0.69,0.01139575) (0.70,0.01070524) (0.71,0.01004629) (0.72,0.00941783) (0.73,0.00881887) (0.74,0.00824847) (0.75,0.00770576) (0.76,0.00718992) (0.77,0.00670020) (0.78,0.00623587) (0.79,0.00579627) (0.80,0.00538078) (0.81,0.00498881) (0.82,0.00461983) (0.83,0.00427334) (0.84,0.00394886) (0.85,0.00364597) (0.86,0.00336426) (0.87,0.00310338) (0.88,0.00286298) (0.89,0.00264275) (0.90,0.00244243) (0.91,0.00226174) (0.92,0.00210048) (0.93,0.00195844) (0.94,0.00183544) (0.95,0.00173133) (0.96,0.00164598) (0.97,0.00157930) (0.98,0.00153119) (0.99,0.00150161) (1.00,0.00149052) (1.01,0.00149791) (1.02,0.00152377) (1.03,0.00156815) (1.04,0.00163109) (1.05,0.00171267) (1.06,0.00181299) (1.07,0.00193217) (1.08,0.00207037) (1.09,0.00222774) (1.10,0.00240450) (1.11,0.00260086) (1.12,0.00281705) (1.13,0.00305334) (1.14,0.00331002) (1.15,0.00358741) (1.16,0.00388587) (1.17,0.00420577) (1.18,0.00454753) (1.19,0.00491162) (1.20,0.00529851) (1.21,0.00570874) (1.22,0.00614287) (1.23,0.00660149) (1.24,0.00708524) (1.25,0.00759479) (1.26,0.00813085) (1.27,0.00869417) (1.28,0.00928557) (1.29,0.00990592) (1.30,0.01055614) (1.31,0.01123723) (1.32,0.01195029) (1.33,0.01269647) (1.34,0.01347703) (1.35,0.01429330) (1.36,0.01514671) (1.37,0.01603880) (1.38,0.01697119) (1.39,0.01794562) (1.40,0.01896391) (1.41,0.02002804) (1.42,0.02114009) (1.43,0.02230232) (1.44,0.02351715) (1.45,0.02478720) (1.46,0.02611531) (1.47,0.02750461) (1.48,0.02895852) (1.49,0.03048082) (1.50,0.03207569) (1.51,0.03374778) (1.52,0.03550224) (1.53,0.03734486) (1.54,0.03928209) (1.55,0.04132118) (1.56,0.04347030) (1.57,0.04573872) (1.58,0.04813696) (1.59,0.05067710) (1.60,0.05337312) (1.61,0.05624134) (1.62,0.05930107) (1.63,0.06257553) (1.64,0.06609313) (1.65,0.06988940) (1.66,0.07401005) (1.67,0.07851591) (1.68,0.08349176) (1.69,0.08906323) (1.70,0.09543465) (1.71,0.10299405) (1.72,0.11277941)};
+    \addlegendentry{$\{5,16\}$ ($p=1/2$, $C=96$, $r_j=29/40$)}
+
+    % Certified uniform margin threshold lines 1/500 and 1/1000 (white-backed labels so gridlines never slice text)
+    \draw[thin, dotted, provedNow!80!black] (axis cs:0.15,0.002) -- (axis cs:1.85,0.002);
+    \node[anchor=south west, font=\tiny, text=provedNow!80!black, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.2pt] at (axis cs:0.17,0.00215) {Floor $1/500$ nats};
+
+    \draw[thin, dotted, blue!75!black] (axis cs:0.15,0.001) -- (axis cs:1.85,0.001);
+    \node[anchor=north west, font=\tiny, text=blue!75!black, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.2pt] at (axis cs:0.17,0.00093) {Floor $1/1000$ nats};
+
+    % Exact strictly valid downward-truncated lower bounds (never rounded up!)
+    \filldraw[fill=provedNow, draw=black, thick] (axis cs:1.03,0.00205052) circle (2.3pt);
+    \node[font=\tiny, text=provedNow!75!black, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.5pt] (m1) at (axis cs:0.99,0.0155) {min $> 0.0020505$ ($\eta=1.03$)};
+    \draw[-stealth, thin, provedNow!75!black] (m1.south) -- (axis cs:1.028,0.00245);
+
+    \filldraw[fill=blue!75!black, draw=black, thick] (axis cs:1.00,0.00149052) circle (2.3pt);
+    \node[font=\tiny, text=blue!75!black, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.5pt] (m2) at (axis cs:1.32,0.00070) {min $> 0.0014905$ ($\eta=1.00$)};
+    \draw[-stealth, thin, blue!75!black] (m2.west) -- (axis cs:1.018,0.00138);
+  \end{axis}
+\end{tikzpicture}
+\caption{Gaussian-channel geometry and exact certified margins inside the weak-violation regime. \textbf{(a)}~Every CHSH-violating Bell-instrument channel maps into the physical triangle $|1-\eta| \le r < 1$; receiver attenuation/amplification and displacement degrade any channel with $r \le 2/3$ (resp.\ $r \le 18/25$) onto the $135$-point grid at $r_j = 403/600$ (resp.\ $145$-point grid at $r_j = 29/40$). \textbf{(b)}~Exact directed-interval lower bounds on coherent information $I_c$ (nats) across all $280$ grid channels (Appendix~\ref{app:integer}), certifying uniform margins strictly above $1/500$ and $1/1000$ nats.}
+\label{fig:gaussian-profiles}
+\end{figure}
+
+
+\subsection{Number-state calculation and directed enclosures}
+Suppress the grid subscript $j$. A pure-loss channel of transmissivity $s = 2/(1 + \eta + r) \in (0,1]$ followed by a quantum-limited amplifier of gain $1/b$ with $b = s\eta \in (0,1]$ realizes the exact channel $(\eta, r)$. Indeed, the loss isometry maps $|\xi\rangle \mapsto |\sqrt{s}\,\xi\rangle \otimes |\sqrt{1-s}\,\xi\rangle$, while the amplifier Kraus operator $A_{\mathrm{amp},q}$ ($q \ge 0$) shifts level $k \mapsto k+q$ with amplitude $\sqrt{\binom{k+q}{k} b^{k+1}(1-b)^q}$, satisfying
+\[
+  \langle\beta| A_{\mathrm{amp},q}
+  = \sqrt{b}\,e^{-(1-b)|\beta|^2/2}\,\frac{(\sqrt{1-b}\,\bar{\beta})^q}{\sqrt{q!}}\,\langle\sqrt{b}\,\beta|.
+\]
+Hence the output coherent diagonal at $\beta$ is $b$ times the input diagonal at $\sqrt{b}\,\beta$. Using the coherent-state Fourier identity (with positive exponential sign),
+\[
+  \int_{\CC} e^{+2\ii(k_1\Re\beta + k_2\Im\beta)} \langle\beta|\omega|\beta\rangle\,\frac{\dd^2\beta}{\pi}
+  = e^{-|k|^2/2}\chi_\omega(k),
+\]
+verified by Gaussian integration on coherent projectors and extended by linearity and density, the amplifier scales the characteristic-function argument by $1/\sqrt{b}$ and adds noise $1/b - 1$. Combining with loss noise $1 - s$ gives total noise $(2-s)/b - 1 = r/\eta$ and power gain $s/b = 1/\eta$.
+
+For an input level $m$, the probability of losing $i$ excitations and then reaching output level $n_{\mathrm{fock}}$ by adding $n_{\mathrm{fock}} - m + i$ excitations is
+\[
+  w_i(m, n_{\mathrm{fock}}) = \binom{m}{i} s^{m-i}(1-s)^i \binom{n_{\mathrm{fock}}}{m-i} b^{m-i+1}(1-b)^{n_{\mathrm{fock}}-m+i}
+\]
+(zero when $i > m$ or $n_{\mathrm{fock}} < m - i$), with losses and additions recorded by orthogonal environment labels. Setting $a_{n_{\mathrm{fock}}} = p\sum_i w_i(m, n_{\mathrm{fock}})$ and $e_{n_{\mathrm{fock}}} = (1-p)\sum_i w_i(m+d, n_{\mathrm{fock}})$, the only nondiagonal blocks of the reference-receiver state pair $|0, n_{\mathrm{fock}}\rangle$ with $|1, n_{\mathrm{fock}} + d\rangle$ for $0 \le n_{\mathrm{fock}} \le C - d$, with diagonal entries $a_{n_{\mathrm{fock}}}, e_{n_{\mathrm{fock}}+d}$ and off-diagonal entry
+\[
+  t_{n_{\mathrm{fock}}} = \sum_{i=0}^m \sqrt{p(1-p)\,w_i(m, n_{\mathrm{fock}})\,w_i(m+d, n_{\mathrm{fock}}+d)}.
+\]
+Its eigenvalues are $\frac{1}{2}\bigl(a_{n_{\mathrm{fock}}} + e_{n_{\mathrm{fock}}+d} \pm \sqrt{(a_{n_{\mathrm{fock}}} - e_{n_{\mathrm{fock}}+d})^2 + 4t_{n_{\mathrm{fock}}}^2}\bigr)$. Including all unpaired diagonals and the two separate overflow masses $p - \sum_{n_{\mathrm{fock}}=0}^C a_{n_{\mathrm{fock}}}$ and $1 - p - \sum_{n_{\mathrm{fock}}=0}^C e_{n_{\mathrm{fock}}}$ (which carry no off-diagonal $|0\rangle\langle 1|_R$ coherence because $d \ge 1$) gives the joint spectrum, while the receiver spectrum consists of $a_{n_{\mathrm{fock}}} + e_{n_{\mathrm{fock}}}$ and the summed overflow mass.
+
+Two independent directed-interval verifiers bound these exact finite spectra (see Appendix~\ref{app:integer}):
+\begin{enumerate}
+\item an exact integer/rational verifier (shared dyadic core at scale $P = 2^{88}$; Appendix~\ref{app:integer}) using exact rational products and binomial radical cancellation, and
+\item an independent $72$-digit outward-rounded decimal interval verifier evaluating $w_i$ by recurrence, summing individual square roots directly, widening every square root and logarithm outward by one unit in the last place, intersecting radicands with $[0,\infty)$ and probabilities with $[0,1]$, and bounding $-x\log x \in [0, \sqrt{x_{\mathrm{hi}}}]$ whenever an eigenvalue interval contains $0$.
+\end{enumerate}
+Across all $135 + 145 = 280$ grid points, every decimal interval lies strictly inside the corresponding integer interval (verified across all $280$ nested enclosures; Appendix~\ref{app:integer}). The certified finite-grid minima lie in $(0.00205051, 0.00205052)$ nats (at $j = 3$, strictly above $1/500$) and $(0.00149052, 0.00149053)$ nats (at $j = 0$, strictly above $1/1000$). The continuum bounds of Table~\ref{tab:witnesses} follow immediately by receiver processing. The self-contained deterministic standard-library Python verification scripts and archived outputs accompany this paper on Zenodo and GitHub, with full replay instructions and checksums in the repository documentation.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Levels & Grid indices $j$ & Grid noise $r_j$ & Cutoff $C$ & Minimizing index $j$ (certified min, nats) \\
+\midrule
+$\{0, 1\}$  & $-67, \dots, 67$ ($135$ pts) & $403/600$ & $48$ & $j = 3$: $(0.00205051, 0.00205052)$ \\
+$\{5, 16\}$ & $-72, \dots, 72$ ($145$ pts) & $29/40$   & $96$ & $j = 0$: $(0.00149052, 0.00149053)$ \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{Finite covering grids ($\eta_j = 1 + j/100$) and certified directed-interval minima.}
+\label{tab:grids}
+\end{table}
+
+\subsection{True-channel tail bound and explicit adaptive rate at observed score \texorpdfstring{$2.16$}{2.16}}
+To transfer these witnesses to a finite physical block via Lemma~\ref{lem:transfer}, we bound the flagged cutoff tail of the \emph{true} uncut channel. In both rows $r \le 18/25$, so $\eta \ge 1 - r$ and $z_{\mathrm{amp}} := 1 - b \le r \le 18/25$. Conditional on $k \le 16$ surviving quanta after the loss stage, the probability generating function of the final photon number $N_{\mathrm{out}}$ is
+\[
+  \EE[u^{N_{\mathrm{out}}} \mid k] = u^k\left(\frac{1 - z_{\mathrm{amp}}}{1 - z_{\mathrm{amp}} u}\right)^{k+1}, \qquad 1 \le u < \frac{1}{z_{\mathrm{amp}}}
+\]
+(unrestricted in $u$ when $z_{\mathrm{amp}} = 0$). Setting $u = 6/5$ gives $(1 - z_{\mathrm{amp}})/(1 - z_{\mathrm{amp}} u) \le 35/17$, whence by Markov's inequality
+\[
+  \Pr[N_{\mathrm{out}} > 384] \le \left(\frac{5}{6}\right)^{369}\left(\frac{35}{17}\right)^{17} < 10^{-23}.
+\]
+By gentle projection, flagging output levels above $K = 384$ shifts the state by at most $2\sqrt{10^{-23}}$ in half trace norm. Taking $K = 384$, $M = 10^{44}$, and $h = 7/25$ (or $1/3$ for the $\{0,1\}$ row) in \eqref{eq:T} gives total half trace distance from the uncut output at most
+\[
+  2\sqrt{10^{-23}} + \frac{2^{19}\cdot 385^4}{(7/25)\cdot 10^{22}} < 5 \cdot 10^{-6}.
+\]
+Winter's bound \cite[Lemma~2]{Win16} for the qubit reference is below $10^{-4}$ nats, so even the $\{5,16\}$ witness delivers coherent information above $\mu = 9 \cdot 10^{-4}$ nats \emph{before} the comparison decoder on a block of $m_{\mathrm{blk}} = 2\cdot 10^{44}$ resource pairs.
+
+\paragraph{Example at observed CHSH score $2.16$}
+Apply Proposition~\ref{prop:general-thresholds} with real acceptance threshold $t_{\mathrm{acc}} = 2.16$, compression parameter $L = 100$ ($D = 201$ per wing), mock threshold $t_{\mathrm{mock}} = 2.158$, and compound threshold $t_{\mathrm{comp}} = 2.157 > \sqrt{200/43}$. Since $1 - c_D^2 \le (\pi/202)^2 < 1/4000$, we have $\eta_1 = c_D^2 t_{\mathrm{acc}} - t_{\mathrm{mock}} > 1/1000$ and $\eta_2 = t_{\mathrm{mock}} - t_{\mathrm{comp}} = 1/1000$, giving Azuma and Hoeffding exponents $\exp(-n/(128\cdot 10^6))$ and $\exp(-n/(32\cdot 10^6))$. With $\mu = 9\cdot 10^{-4}$ and $m_{\mathrm{blk}} = 2\cdot 10^{44}$, the compound rate $\mu/(4m_{\mathrm{blk}}\ln 2)$ exceeds $10^{-48}$, yielding at least $\lfloor 10^{-48} n \rfloor$ Bell pairs per $4n$ arrivals ($2.5\cdot 10^{-49}$ per arrival) for all sufficiently large $n$ in the joint accept-and-error sense of Proposition~\ref{prop:general-thresholds}. Corollary~\ref{cor:onset-216} replaces the asymptotic outer step with an explicit finite-onset bound: joint error at most $\exp(-n/10^{146})$ for all $n \ge 10^{160}$ (explicit analytical bounds, not practical).
+
+% =========================================================================
+\section{Private classical memory with fixed incoming dimensions}\label{sec:nogo}
+% =========================================================================
+
+Barrett, Colbeck, and Kent \cite{BCK13} showed how reused cryptographic devices can leak earlier secrets, and Tan \cite{Tan23} analyzed intra-protocol memory effects in device-independent cryptography. Here we show that a measurement device with a small \emph{private classical buffer} from earlier tested systems can mask phase information on later pairs so that observed CHSH statistics conceal a complete (or near-complete) absence of entanglement in isolated storage.
+
+Consider $N$ sequential arrivals ($N$ even) with a uniformly random half tested. As in Section~\ref{sec:adaptive-model}, the source supplies each pair before learning the current test decision and learns past public decisions. We enlarge \emph{only} the device-memory assumption by giving Alice's test device a private classical register storing bits read from systems it measured in earlier tests; the verifier holds the stored quantum systems and public transcript without access to this private record. Neither device holds quantum memory or initial shared entanglement, and in both constructions below the incoming local dimensions are fixed at $4 \times 2$ for every $N$. Figure~\ref{fig:memory-nogo} illustrates both propositions alongside Open Question~10.2.
+
+% fig3_memory_nogo.tex — Private Classical Device Memory Attack Threshold s_mem(k) vs k
+% Symmetric 3-panel layout: k = 0 strip (left, solid green) | k = 1..12 curve (center, hatched red + grey OQ 10.2) | ceil(log_2 N) strip (right, hatched red)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % ---------- Left strip: k = 0 (no hidden device memory) ----------
+  \begin{axis}[
+    name=zero,
+    width=1.15cm, height=5.8cm, scale only axis,
+    xmin=0, xmax=1, ymin=1.90, ymax=2.93,
+    xtick={0.5}, xticklabels={$0$},
+    ytick={2.0,2.2,2.4,2.6,2.82843},
+    yticklabels={$2.0$,$2.2$,$2.4$,$2.6$,$2\sqrt{2}$},
+    ylabel={CHSH score threshold $S$},
+    ylabel style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    axis on top=true,
+    clip=true,
+  ]
+    \fill[ruledPrior] (axis cs:0,1.90) rectangle (axis cs:1,2.0);
+    \fill[provedNow]  (axis cs:0,2.0) rectangle (axis cs:1,2.82843);
+    \fill[ruledPrior] (axis cs:0,2.82843) rectangle (axis cs:1,2.93);
+    \draw[thick, black] (axis cs:0,2.0) -- (axis cs:1,2.0);
+    \draw[thick, black] (axis cs:0,2.82843) -- (axis cs:1,2.82843);
+    \node[rotate=90, font=\scriptsize\bfseries, text=white, align=center] at (axis cs:0.5,2.415) {Certified 1-way\\[-1pt]{\tiny (Thm.~\ref{thm:adaptive})}};
+  \end{axis}
+
+  % ---------- Center axis: finite memory k = 1, ..., 12 ----------
+  \begin{axis}[
+    name=mem,
+    at={(zero.south east)}, xshift=0.35cm, anchor=south west,
+    width=9.55cm, height=5.8cm, scale only axis,
+    xmin=0.65, xmax=12.40, ymin=1.90, ymax=2.93,
+    xtick={1,2,3,4,5,6,7,8,9,10,11,12},
+    ytick=\empty,
+    xlabel={Private classical memory bits $k$ in Alice's test device ($4\times 2$ input dimensions)},
+    xlabel style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    axis on top=true,
+    clip=true,
+  ]
+    % Classical region S <= 2 & supra-Tsirelson region S > 2*sqrt(2)
+    \fill[ruledPrior] (axis cs:0.65,1.90) rectangle (axis cs:12.40,2.0);
+    \fill[ruledPrior] (axis cs:0.65,2.82843) rectangle (axis cs:12.40,2.93);
+
+    % k >= 1: Grey region (Open Question 10.2) above s_mem(k) up to 2*sqrt(2)
+    \addplot[draw=none, fill=unknownG] coordinates {
+      (0.65,2.414214) (1,2.414214) (2,2.552285) (3,2.621320) (4,2.662742) (5,2.690356)
+      (6,2.710080) (7,2.724874) (8,2.736380) (9,2.745584) (10,2.753116)
+      (11,2.759392) (12,2.764702) (12.40,2.7668) (12.40,2.82843) (0.65,2.82843)
+    } -- cycle;
+
+    % k >= 1: Bold hatched crimson defeated region between S = 2 and s_mem(k)
+    \addplot[draw=none, fill=ruledNow] coordinates {
+      (0.65,2.0) (0.65,2.414214) (1,2.414214) (2,2.552285) (3,2.621320) (4,2.662742) (5,2.690356)
+      (6,2.710080) (7,2.724874) (8,2.736380) (9,2.745584) (10,2.753116)
+      (11,2.759392) (12,2.764702) (12.40,2.7668) (12.40,2.0)
+    } -- cycle;
+    \addplot[draw=none, pattern=north east lines, pattern color=white!55!ruledNow] coordinates {
+      (0.65,2.0) (0.65,2.414214) (1,2.414214) (2,2.552285) (3,2.621320) (4,2.662742) (5,2.690356)
+      (6,2.710080) (7,2.724874) (8,2.736380) (9,2.745584) (10,2.753116)
+      (11,2.759392) (12,2.764702) (12.40,2.7668) (12.40,2.0)
+    } -- cycle;
+
+    % Horizontal reference lines
+    \draw[thick, black] (axis cs:0.65,2.0) -- (axis cs:12.40,2.0);
+    \draw[thick, black] (axis cs:0.65,2.82843) -- (axis cs:12.40,2.82843);
+    \draw[thin, densely dashed, white] (axis cs:0.65,2.20602) -- (axis cs:12.40,2.20602);
+    \node[anchor=south east, font=\scriptsize\bfseries, text=ruledNow!75!black, fill=white, fill opacity=0.96, text opacity=1, draw=ruledNow!55!black, thin, inner sep=1.6pt] at (axis cs:12.24,2.218) {$S_* \approx 2.206$ (EAT cutoff)};
+
+    % Exact curve s_mem(k) with solid markers
+    \addplot[thick, black, mark=*, mark size=1.8pt, mark options={fill=white, draw=black, thick}] coordinates {
+      (1,2.414214) (2,2.552285) (3,2.621320) (4,2.662742) (5,2.690356)
+      (6,2.710080) (7,2.724874) (8,2.736380) (9,2.745584) (10,2.753116)
+      (11,2.759392) (12,2.764702)
+    };
+
+    % Annotations (zero overlap with k=12 dot or hatching!)
+    \node[font=\scriptsize\bfseries, text=white, fill=ruledNow, fill opacity=0.88, text opacity=1, inner sep=3pt, align=center] at (axis cs:6.5,2.43) {%
+      Defeated with separable storage (Prop.~\ref{prop:nogo-finite})\\
+      $s_{\mathrm{mem}}(k) = 2\sqrt{2} - \dfrac{2\sqrt{2}-2}{k+1}$%
+    };
+    \node[font=\scriptsize, text=black!85, align=left, anchor=west] (k1lbl) at (axis cs:1.05,2.735) {$k=1$:\\[-1pt]$1+\sqrt{2}\!\approx\!2.414$};
+    \draw[-stealth, thin, black] (axis cs:1.42,2.652) -- (axis cs:1.04,2.445);
+    \node[font=\scriptsize, text=black!85, anchor=east] at (axis cs:11.45,2.796) {Open Question 10.2 (fixed-$k$ supremum?)};
+    \node[font=\tiny, text=black!80] at (axis cs:6.5,1.945) {Classical ($S \le 2$)};
+  \end{axis}
+
+  % ---------- Right-hand asymptotic strip: k(N) = ceil(log_2 N) ----------
+  \begin{axis}[
+    name=asym,
+    at={(mem.south east)}, xshift=0.35cm, anchor=south west,
+    width=1.40cm, height=5.8cm, scale only axis,
+    xmin=0, xmax=1, ymin=1.90, ymax=2.93,
+    xtick={0.5}, xticklabels={$\lceil\log_2 N\rceil$},
+    ytick=\empty,
+    tick label style={font=\scriptsize},
+    axis on top=true,
+    clip=false,
+  ]
+    \fill[ruledPrior] (axis cs:0,1.90) rectangle (axis cs:1,2.0);
+    \fill[ruledNow]   (axis cs:0,2.0) rectangle (axis cs:1,2.82843);
+    \fill[pattern=north east lines, pattern color=white!55!ruledNow] (axis cs:0,2.0) rectangle (axis cs:1,2.82843);
+    \fill[ruledPrior] (axis cs:0,2.82843) rectangle (axis cs:1,2.93);
+    \draw[thick, black] (axis cs:0,2.0) -- (axis cs:1,2.0);
+    \draw[thick, black] (axis cs:0,2.82843) -- (axis cs:1,2.82843);
+    \filldraw[fill=ruledNow, draw=black, thick] (axis cs:0.5,2.82843) circle (2.8pt);
+    \node[rotate=90, font=\scriptsize\bfseries, text=ruledNow!75!black, fill=white, fill opacity=0.96, text opacity=1, draw=ruledNow!55!black, thin, inner sep=1.8pt, align=center] at (axis cs:0.5,2.415) {Exact $2\sqrt{2}$ law\\[-1pt]{\tiny exp.\ small overlap}};
+  \end{axis}
+\end{tikzpicture}
+\caption{Necessity of excluding hidden cross-round device memory (Section~\ref{sec:nogo}). Left panel ($k=0$, no hidden device memory): Theorem~\ref{thm:adaptive} certifies linear-rate strictly one-way distillation for every $S \in (2, 2\sqrt{2}]$ (solid green). Center panel ($k \ge 1$): with fixed $4\times 2$ local input dimensions, allowing Alice's test device $k$ private classical bits defeats black-box certification for every $S < s_{\mathrm{mem}}(k) = 2\sqrt{2} - (2\sqrt{2}-2)/(k+1)$ with separable stored states (hatched red; already $1+\sqrt{2} \approx 2.414$ at $k=1$, well above the EAT cutoff $S_* \approx 2.206$ of \cite{AFB19}); the grey strip marks Open Question~10.2. Right panel: any diverging $k(N) = o(N)$ (e.g.\ $\lceil\log_2 N\rceil$ bits) reproduces the exact ideal $2\sqrt{2}$ test transcript law with exponentially small LOCC Bell overlap (Proposition~\ref{prop:nogo-ideal}).}
+\label{fig:memory-nogo}
+\end{figure}
+
+
+\begin{proposition}[Bounded private memory; part (1) of Theorem~\ref{thm:nogo}]\label{prop:nogo-finite}
+For every integer $k \ge 1$, there exists a strategy with fixed $4 \times 2$ local input dimensions using at most $k$ private classical bits in Alice's test device that passes any fixed CHSH threshold
+\[
+  s < s_{\mathrm{mem}}(k) := 2\sqrt{2} - \frac{2\sqrt{2} - 2}{k+1}
+\]
+with probability $1 - \exp(-\Omega_{k,s}(N))$, while the retained stored state is \emph{separable} on every public transcript of positive probability. In particular, $k = 1$ bit defeats every threshold below $1 + \sqrt{2} \approx 2.4142$.
+\end{proposition}
+
+\begin{proposition}[Sublinear private memory at ideal $2\sqrt{2}$; part (2) of Theorem~\ref{thm:nogo}]\label{prop:nogo-ideal}
+For any integer sequence $k = k(N) \to \infty$ with $k(N) = o(N)$ (e.g.\ $k(N) = \lceil\log_2 N\rceil$), a second strategy with fixed $4 \times 2$ local input dimensions and at most $k$ private classical bits produces the \emph{exact} test transcript law of independent ideal Bell pairs. Yet after any LOCC protocol on the stored systems and public transcript, the average overlap with $\lfloor r N \rfloor$ Bell pairs is exponentially small for every fixed $r > 0$ (and likewise conditionally on any acceptance event whose probability is bounded below by a positive constant).
+\end{proposition}
+
+\subsection{The two memory-assisted strategies}
+Each arrival consists of two qubits (one per wing) plus an independent fresh uniformly random classical bit embedded on Alice's wing (so local dimensions are $4 = 2 \times 2$ for Alice and $2$ for Bob). Both the source and Alice's test device maintain identical ordered FIFO lists of at most $k$ bits, initially empty. Because list updates depend solely on past public test-versus-store decisions, the list length and bit origins are completely synchronized without extra communication:
+\begin{itemize}
+\item When the list is \emph{nonempty}, let $b \in \{0,1\}$ be its first bit. The source emits the phase-masked Bell state $|\Phi_b\rangle = (|00\rangle + (-1)^b |11\rangle)/\sqrt{2}$. If tested, Alice's device reads $b$ from its private list, applies $Z_{\mathrm{P}}^b$ to remove the phase, and both devices perform ideal CHSH measurements (achieving expected score $2\sqrt{2}$).
+\item When the list is \emph{empty}: in Strategy~1 the source emits $|00\rangle$ and both devices output $+1$ if tested (giving deterministic score $2$); in Strategy~2 the source emits an unmasked Bell state $|\Phi_0\rangle$ and both devices perform ideal CHSH measurements if tested (giving ideal expected score $2\sqrt{2}$).
+\item \emph{List update:} After a \emph{test} round, append the round's fresh classical bit to the list if fewer than $k$ bits are stored (otherwise discard it). After a \emph{storage} round, pop and erase the first bit if the list is nonempty and ignore that round's fresh bit. Alice's device accounts for intervening storage rounds at its next test without ever touching any stored system.
+\end{itemize}
+Thus at most $k$ private bits persist across rounds. A bit may mask many tested rounds (all producing the exact same corrected outcome law independently of $b$), whereas its first use on a stored pair consumes it permanently.
+
+Condition on any full public schedule, test settings, and outcomes of positive probability. The public schedule uniquely determines which earlier tested round supplied the mask bit $b$ of each masked stored pair, while the test outcomes are completely independent of the bit values and of unused fresh bits in storage. Consequently, each masked stored pair averages independently over its hidden uniform bit $b$ to the classical separable mixture
+\[
+  \tfrac{1}{2}\bigl(|00\rangle\langle 00| + |11\rangle\langle 11|\bigr).
+\]
+In Strategy~1, empty-list stored pairs are $|00\rangle$, so the entire stored state is separable on every public transcript. In Strategy~2, every tested round follows the exact ideal Bell-pair distribution, and the only entangled stored pairs are the unmasked Bell pairs emitted during empty-list storage rounds.
+
+\subsection{Reflecting-walk martingale count of empty-list arrivals}
+Analyze first independent fair test-versus-store decisions across $N$ rounds. Let $Q_i \in \{0, \dots, k\}$ be the list length after round~$i$ ($Q_0 = 0$): a test updates $Q_i = \min(Q_{i-1}+1, k)$ and a store updates $Q_i = \max(Q_{i-1}-1, 0)$. For either fixed round type (test or store), let $C_N$ count the number of rounds of that type starting from $Q_{i-1} = 0$. We claim that in the balanced experiment (exactly $N/2$ tests), for every $t > 0$,
+\begin{equation}\label{eq:P}
+  \Pr\!\left(C_N > \frac{N}{2(k+1)} + \frac{k}{2} + t\right)
+  \le (N+1)e^{-t^2/(8N)}. \tag{P}
+\end{equation}
+Indeed, set $f_k(j) = j(j - 2k - 1)/(k+1)$ for $0 \le j \le k$. Checking $j=0$, $j=k$, and $1 \le j \le k-1$ directly gives
+\[
+  f_k(j) - \EE\bigl[f_k(Q_i) \mid Q_{i-1} = j\bigr] = \1_{\{j=0\}} - \frac{1}{k+1}.
+\]
+Under independent fair decisions, letting $C_i$ denote the cumulative count through round~$i$, the increments
+\[
+  \Delta_i := C_i - C_{i-1} - \frac{1}{2(k+1)} + \frac{f_k(Q_i) - f_k(Q_{i-1})}{2}
+\]
+are martingale differences bounded in magnitude by $2$ (as $|f_k(j+1) - f_k(j)| \le 2$), and $-k \le f_k \le 0$. Applying Azuma's inequality gives $\Pr(C_N > \frac{N}{2(k+1)} + \frac{k}{2} + t) \le e^{-t^2/(8N)}$ before conditioning; conditioning on exactly $N/2$ tests incurs at most the central-binomial factor $N+1$, proving \eqref{eq:P}.
+
+\begin{proof}[Proof of Propositions~\ref{prop:nogo-finite} and \ref{prop:nogo-ideal}]
+For Strategy~1, let $C_N$ count empty-list tests. Conditional on the schedule, the $N/2$ test scores are independent random variables in $[-4,4]$ with average expectation $2\sqrt{2} - (2\sqrt{2}-2)\frac{2C_N}{N}$. Taking $t$ to be a sufficiently small positive multiple of $N$ in \eqref{eq:P} guarantees that except with exponentially small probability the conditional mean exceeds $s < s_{\mathrm{mem}}(k)$ by a fixed positive slack for large $N$; Hoeffding's inequality then proves Proposition~\ref{prop:nogo-finite}.
+
+For Strategy~2, let $J = C_N$ count empty-list storage rounds. For large $N$ we have $\frac{N}{2(k+1)} + \frac{k}{2} < rN/4$; taking $t = rN/4$ in \eqref{eq:P} gives $\Pr(J > rN/2) \le (N+1)e^{-r^2 N/128}$. On every public record, the retained state is a mixture of pure states of Schmidt rank at most $2^J$. Since local product Kraus operators (including refined discards) cannot increase pure-state Schmidt rank, the output after any LOCC protocol (and by continuity, its closure) remains a mixture of pure states of Schmidt rank at most $2^J$. By Cauchy--Schwarz, any unit vector of Schmidt rank at most $D_{\mathrm{sch}}$ has squared overlap at most $D_{\mathrm{sch}}/K_{\mathrm{tar}}$ with a maximally entangled target of Schmidt rank $K_{\mathrm{tar}} = 2^{\lfloor rN\rfloor}$. Therefore the average Bell overlap is at most
+\[
+  (N+1)e^{-r^2 N/128} + 2^{1 - rN/2}.
+\]
+Because this holds for arbitrary local protocols selected as functions of the public transcript, it bounds the probability-weighted overlap on any acceptance event; dividing by the acceptance probability yields the conditional assertion and proves Proposition~\ref{prop:nogo-ideal}.
+\end{proof}
+
+The obstruction is purely a private cross-round device record correlated with future emissions; it does not arise when round-$i$ measurement effects on arriving systems are fixed by the public history, even while the source retains arbitrary quantum memory in Theorem~\ref{thm:adaptive}.
+
+% =========================================================================
+\section{Discussion}\label{sec:discussion}
+% =========================================================================
+
+Theorem~\ref{thm:adaptive} removes two simultaneous bottlenecks in entanglement certification from CHSH violations: within the explicit public-history-fixed separated-site measurement model, it closes the weak-violation gap $2 < S \le S_* \approx 2.206$ left by conditional-entropy accumulation \cite{AFB19} and upgrades certification across the entire interval $S \in (2, 2\sqrt{2}]$ to a universal, dimension-free, strictly one-way ($A \to B$) linear-rate floor against correlated adaptive sources (realized by a single basis-free circuit when controlled-reflection access is available). Conversely, Theorem~\ref{thm:nogo} delineates a clean qualitative operational boundary of the model: relaxing the memoryless-device hypothesis by a single private classical bit already defeats black-box certification up to $1 + \sqrt{2} \approx 2.414$, well inside the high-violation regime above $S_*$.
+
+Our construction leaves open three clear mathematical directions where the present proof stops: the harmonic-measure radius in Section~\ref{sec:oscillator} produces tower-of-exponentials rate constants in $1/\delta$, the finite-$k$ attack threshold $s_{\mathrm{mem}}(k)$ of Section~\ref{sec:nogo} is an explicit lower bound on adversarial power rather than a proved tight supremum, and the entire chain relies on CHSH's Jordan-block geometry and absence of bound-entangled violations. We record these as three concrete open questions.
+
+\medskip
+\phantomsection\addcontentsline{toc}{subsection}{Open Question 10.1}
+\noindent\textbf{Open Question 10.1 (Polynomial-Overhead Universal One-Way Distillation Rates in $1/\delta$).}\par\nobreak\smallskip\noindent
+Can a single state- and dimension-independent strict one-way protocol achieve an explicit asymptotic distillation rate decaying only polynomially (or at most singly exponentially) in $1/\delta$ across the full CHSH-violating interval $S \ge 2 + \delta$, eliminating the tower-of-exponentials dependence of the general harmonic-measure cutoff $K = \lceil e^{40B}\rceil$ in \S\ref{sec:oscillator}? Closing this quantitative gap would turn the universal weak-violation floor into a concretely computable finite-size benchmark down to arbitrarily small $\delta > 0$.
+
+\medskip
+\phantomsection\addcontentsline{toc}{subsection}{Open Question 10.2}
+\noindent\textbf{Open Question 10.2 (Exact Optimal Threshold for Fixed $k$-Bit Private Classical Memory).}\par\nobreak\smallskip\noindent
+In \S\ref{sec:nogo}, for fixed $4 \times 2$ incoming local dimensions, $k$ private classical bits in one measurement device defeat every CHSH threshold strictly below $2\sqrt{2} - (2\sqrt{2}-2)/(k+1)$ while leaving a separable stored state on every public transcript, and any diverging memory $k(N) \to \infty$ with $k(N) = o(N)$ (such as $k = \lceil \log_2 N \rceil$) reproduces the exact ideal $2\sqrt{2}$ transcript law with exponentially small LOCC Bell overlap. For fixed $k \ge 1$ and fixed $4 \times 2$ incoming local dimensions, what is the exact supremum of CHSH thresholds achievable by a $k$-bit private-memory adversary whose retained state is separable on every public transcript---in particular, is $2\sqrt{2} - (2\sqrt{2}-2)/(k+1)$ optimal (matching $1 + \sqrt{2}$ at $k=1$)? Resolving this would pin down the exact quantitative boundary of finite-memory attacks on retained-state certification.
+
+\medskip
+\phantomsection\addcontentsline{toc}{subsection}{Open Question 10.3}
+\noindent\textbf{Open Question 10.3 (Generalizing Universal Strict One-Way Certification Beyond CHSH).}\par\nobreak\smallskip\noindent
+Which other two-party Bell inequalities---beyond CHSH and without the value-one perfect-play restriction of \cite{DM26}---admit a dimension-free, strictly one-way universal positive distillation floor across every strict violation (or across a maximal violation range avoiding bound-entangled violations \cite{VB14})? Identifying the exact geometric boundary separating Bell inequalities that certify universal one-way distillability from those permitting bound-entangled violations would clarify the operational landscape of nonlocality.
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, steered by the author, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result and claim in this paper and assumes full responsibility for its correctness.
+
+% =========================================================================
+\appendix
+% =========================================================================
+
+\section{Exact integer enclosures and binomial radical cancellation}\label{app:integer}
+
+\subsection{Integer enclosure of the \texorpdfstring{$\{0,1\}$}{\{0,1\}} profile}
+The exact rational verifier for $\{0,1\}$ uses exact rational arithmetic and integer square roots. With $\eta = 1/\tau$, $r = y/\tau$, $s = 2/(1+\eta+r)$, $b = s\eta$, $z_{\mathrm{amp}} = 1 - b$, $p_0 = 1/3$, $p_1 = 2/3$, and retained grid cutoff $C = 48$ (Table~\ref{tab:grids}), the reference-$0$ mass in output level $i$ is $a_i = p_0 b z_{\mathrm{amp}}^i$, and the reference-$1$ mass is $d_i = l_i + t_i$, where
+\[
+  l_i = p_1(1-s)b z_{\mathrm{amp}}^i, \qquad t_0 = 0, \qquad t_i = p_1 s\,i b^2 z_{\mathrm{amp}}^{i-1} \quad (i \ge 1).
+\]
+Loss either transmits the excitation or marks its loss in the environment; the amplifier adds $j$ quanta to $|0\rangle$ with probability $b z_{\mathrm{amp}}^j$ and to $|1\rangle$ with probability $(j+1)b^2 z_{\mathrm{amp}}^j$. Coherence survives solely between $|0,i\rangle$ and $|1,i+1\rangle$ ($0 \le i < C$), forming $2\times 2$ blocks of trace $a_i + d_{i+1}$ and determinant $a_i l_{i+1}$ (since the squared off-diagonal entry is $a_i t_{i+1}$). Unpaired entries are $d_0$ and $a_C$, and geometric summation gives the overflow masses
+\[
+  u_{\mathrm{ov}} = p_0 z_{\mathrm{amp}}^{C+1}, \qquad
+  v_{\mathrm{ov}} = p_1\bigl[z_{\mathrm{amp}}^{C+1} + s(C+1)b z_{\mathrm{amp}}^{C}\bigr],
+\]
+which carry no reference coherence. The receiver spectrum comprises $a_i + d_i$ and $u_{\mathrm{ov}} + v_{\mathrm{ov}}$, while the joint spectrum keeps $u_{\mathrm{ov}}$ and $v_{\mathrm{ov}}$ separate.
+
+Set $P = 2^{88}$. For each $2\times 2$ block of trace $T_{\mathrm{blk}}$ and determinant $d_{\mathrm{blk}}$, compute $j_{\mathrm{tr}} = \lfloor P T_{\mathrm{blk}}\rfloor$ and $k_{\mathrm{disc}} = \lfloor P\sqrt{T_{\mathrm{blk}}^2 - 4 d_{\mathrm{blk}}}\rfloor$ via exact integer square root on the floored scaled discriminant. The lower grid indices $\lfloor (j_{\mathrm{tr}} + k_{\mathrm{disc}})/2\rfloor$ and $\max(0, \lfloor (j_{\mathrm{tr}} - k_{\mathrm{disc}} - 1)/2\rfloor)$ undershoot the true eigenvalues by less than $2/P$, while scalar masses are floored directly. For $f_{\mathrm{ent}}(x) = -x\ln x$ ($f_{\mathrm{ent}}(0) = 0$), integrating $|f_{\mathrm{ent}}'(x)| \le 1 - \ln x$ on $[0, 2/P]$ bounds each eigenvalue discretization shift by $2(88 + 2)/P$.
+
+For a nonzero grid mass $j_{\mathrm{m}}/P$ with $k_{\mathrm{m}} = \lfloor \log_2 j_{\mathrm{m}}\rfloor$, write $-\ln(j_{\mathrm{m}}/P) = (88 - k_{\mathrm{m}})\ln 2 - \ln(j_{\mathrm{m}}/2^{k_{\mathrm{m}}})$. For $1 \le x \le 2$, put $w = (x-1)/(x+1) \le 1/3$ and expand
+\[
+  \ln x = 2\sum_{i \ge 0} \frac{w^{2i+1}}{2i+1}.
+\]
+Starting from $\lfloor P w\rfloor$, repeatedly multiplying by the exact fraction $w^2$ and flooring loses less than $1/(1-w^2) \le 9/8$ integer units per power; flooring each scaled term costs fewer than $4$ units, and after $32$ terms the omitted tail is at most $(9/4)P\cdot 3^{-65} < 1$, so adding $129$ units to the lower sum provides a rigorous upper bound. Outward integer rounding bounds the receiver entropy from below and the joint entropy from above with zero floating-point sign decisions.
+
+\subsection{Exact binomial radical cancellation for the \texorpdfstring{$\{5,16\}$}{\{5,16\}} profile}
+For general levels $m, m+d$ with weights $p, 1-p$, recall $w_i(m, n_{\mathrm{fock}}) = \binom{m}{i}s^{m-i}(1-s)^i \binom{n_{\mathrm{fock}}}{m-i} b^{m-i+1} z_{\mathrm{amp}}^{n_{\mathrm{fock}}-m+i}$ (set to $0$ before evaluating powers whenever $i > m$ or $m - i > n_{\mathrm{fock}}$). For $0 \le i \le m$, cancelling factorials gives the exact identity
+\[
+  \binom{m+d-i}{d}^{\!2} w_i(m+d, n_{\mathrm{fock}}+d)
+  = \binom{m+d}{d}\binom{n_{\mathrm{fock}}+d}{d}(sb)^d w_i(m, n_{\mathrm{fock}})
+\]
+(holding also when terms vanish). Consequently, the squared off-diagonal amplitude $t_{n_{\mathrm{fock}}}^2$ simplifies to the purely rational expression
+\[
+  t_{n_{\mathrm{fock}}}^2 = p(1-p)\binom{m+d}{d}\binom{n_{\mathrm{fock}}+d}{d}(sb)^d
+  \left[\sum_{i=0}^m \frac{w_i(m, n_{\mathrm{fock}})}{\binom{m+d-i}{d}}\right]^2,
+\]
+eliminating all intermediate radicals before computing block determinants $a_{n_{\mathrm{fock}}} e_{n_{\mathrm{fock}}+d} - t_{n_{\mathrm{fock}}}^2$. The companion rational radical-cancellation verifier shares the same dyadic core, verifies the factorial identity at every matched loss count, cross-checks against the $\{0,1\}$ verifier at a common cutoff, tests identity-transmission and pure-loss controls, and certifies all $145$ grid points for $m = 5, d = 11, p = 1/2, C = 96$ at $\eta_j = 1 + j/100$ ($-72 \le j \le 72$) and $r_j = 29/40$.
+
+% =========================================================================
+\section{An explicit finite-length bound for the outer one-way code}\label{app:outer}
+% =========================================================================
+
+We now give a quantitative replacement for the asymptotic compound coding step \cite[Prop.~18]{BJ14} in Section~\ref{sec:compound}, combining the Haar random measurement of Horodecki, Oppenheim, and Winter \cite[Props.~3--4]{HOW07} with coherent family purification \cite[Lemmas~3--4]{BBJ13} and minimax Carath\'eodory reduction in the \emph{compressed} dimension. All logarithms below are natural.
+
+\begin{proposition}[Explicit finite-length outer one-way code]\label{prop:outer}
+Let $\omega$ range over a nonempty compact set of bipartite states of local dimensions $D, D$. Suppose a fixed trace-preserving forward protocol maps $\omega^{\otimes m}$ to $\varrho_\omega$ on a qubit $A$ and finite register $B$ with $I_c(A \rangle B)_{\varrho_\omega} \ge \mu > 0$ throughout. Set $H_{\mathrm{out}} = 1 + \log(2\dim B)$. For every $n \ge m$, put $\ell = \lfloor n/m \rfloor$. Then a single forward ($A \to B$) LOCC protocol distills $\lfloor n\mu/(4m\ln 2)\rfloor$ Bell pairs from $\omega^{\otimes n}$ with worst-case infidelity at most
+\begin{equation}\label{eq:O}
+  E(n) = 6\exp\!\left[-\frac{\ell\mu^2}{1024 H_{\mathrm{out}}^2}\right]
+  + \binom{m\ell + D^4 - 1}{m\ell}\exp\!\left[-\frac{\ell\mu}{8}\right]. \tag{O}
+\end{equation}
+For the flagged Bell instrument of Section~\ref{sec:bell}, one may take $\dim B \le (8D^2)^m$ (accounting for at most $2D$ sector labels, $4$ Bell flags, and a $D$-dimensional register per use).
+\end{proposition}
+
+\begin{proof}
+\emph{Minimax reduction.} Apply the block protocol on $\ell$ disjoint blocks, and put $q = 2^\ell$ and $K_{\mathrm{tar}} = 2^{\lfloor n\mu/(4m\ln 2)\rfloor}$. Since $n/m < \ell + 1 \le 2\ell$ and $\mu \le \ln 2$, we have $\log K_{\mathrm{tar}} \le \ell\mu/2$ and $K_{\mathrm{tar}} \mid q$. Consider forward protocols in which Alice applies a unitary $U$ on $\CC^q$, measures which of $q/K_{\mathrm{tar}}$ orthogonal $K_{\mathrm{tar}}$-dimensional coordinate blocks occurred, identifies that block with $\CC^{K_{\mathrm{tar}}}$, and forwards the block index to Bob, who applies a channel into $\CC^{K_{\mathrm{tar}}}$ conditioned on her message. Taking the compact convex hull of such protocols (Alice samples a finite mixture and forwards the index), Bell overlap is bilinear in the protocol and the state; by finite-dimensional minimax, it suffices to attain overlap $1 - E(n)$ separately on each state in the convex hull of $\{\varrho_\omega^{\otimes \ell}\}$. Because $\omega^{\otimes m\ell}$ lies in the symmetric power of the $D^4$-dimensional real vector space of Hermitian matrices on $\CC^D \otimes \CC^D$, its trace-$1$ hyperplane has affine dimension at most $N_* - 1$ with $N_* = \binom{m\ell + D^4 - 1}{m\ell}$. By linearity of the block map and Carath\'eodory's theorem, every convex-hull state is a mixture of at most $N \le N_*$ product members $\varrho_i^{\otimes \ell}$.
+
+\emph{Uniform spectral cuts.} Purify such a mixture as
+\[
+  |\Psi\rangle = \sum_{i=1}^N \sqrt{p_i}\,|\psi_i\rangle^{\otimes \ell}|i\rangle_F,
+\]
+where $|\psi_i\rangle$ purifies $\varrho_i$ on $ABE$ with $\dim E = 2\dim B$, and neither party accesses $E^\ell F$. Write $S_{B,i}, S_{E,i}$ for the single-copy entropies ($S_{B,i} - S_{E,i} \ge \mu$). For any spectrum of support at most $d_{\mathrm{sp}} = 2\dim B$, sampling a positive eigenvalue $p$ with its probability and setting $X = -\log p$, $S = \EE[X] \le \log d_{\mathrm{sp}}$, we have $\Pr(X > \log d_{\mathrm{sp}} + t) \le e^{-t}$ ($t \ge 0$). Since $|X - S| \le \log d_{\mathrm{sp}} + (X - \log d_{\mathrm{sp}})_+$, integrating the tail gives $\|X - S\|_j \le H_{\mathrm{out}}(j!)^{1/j}$ for all $j \ge 1$, so $\EE[e^{u(X-S)}] \le e^{2u^2 H_{\mathrm{out}}^2}$ for $|u|H_{\mathrm{out}} \le 1/2$. Choosing $a_{\mathrm{cut}} = \mu/8$ and $u = \pm a_{\mathrm{cut}}/(4H_{\mathrm{out}}^2)$, each one-sided deviation of an $\ell$-sample average by $a_{\mathrm{cut}}$ has probability at most $\xi := \exp[-\ell\mu^2/(512 H_{\mathrm{out}}^2)]$.
+
+For each $i$, project $B^\ell$ onto eigenvalues at most $e^{-\ell(S_{B,i} - a_{\mathrm{cut}})}$ and $E^\ell$ onto eigenvalues at least $e^{-\ell(S_{E,i} + a_{\mathrm{cut}})}$ to form unnormalized vectors $v_i$. The two commuting cuts lose at most $2\xi$ in squared norm, the environment support ranks obey $r_i \le e^{\ell(S_{E,i} + a_{\mathrm{cut}})}$, and the reduced operators $b_i$ on $B^\ell$ obey $\|b_i\|_\infty \le e^{-\ell(S_{B,i} - a_{\mathrm{cut}})}$, giving $r_i \|b_i\|_\infty \le e^{-3\ell\mu/4}$. Setting $|\widetilde{\Psi}\rangle = \sum_i \sqrt{p_i}\,v_i|i\rangle_F$, orthogonality of $|i\rangle_F$ gives $\||\Psi\rangle - |\widetilde{\Psi}\rangle\| \le \sqrt{2\xi}$.
+
+\emph{Coherent-label Haar decoupling.} Let $P_j : \CC^q \to \CC^{K_{\mathrm{tar}}}$ ($j = 1, \dots, q/K_{\mathrm{tar}}$) project onto the $K_{\mathrm{tar}}$-blocks. For any operator $X$ on $A^\ell$ and a reference, set $\Delta_j(X) = P_j U X U^\dagger P_j^\dagger - (I_{K_{\mathrm{tar}}}/q)\otimes \Tr_{A^\ell} X$. By two-copy Haar unitary invariance on $\CC^q$ (evaluating traces against identity and swap),
+\[
+  \EE_U\|\Delta_j(X)\|_2^2
+  = \frac{K_{\mathrm{tar}}^2 - K_{\mathrm{tar}}/q}{q^2 - 1}\left(\|X\|_2^2 - \frac{\|\Tr_{A^\ell} X\|_2^2}{q}\right)
+  \le \left(\frac{K_{\mathrm{tar}}}{q}\right)^{\!2}\|X\|_2^2.
+\]
+Applying this to $X_{it} = \Tr_{B^\ell}|v_i\rangle\langle v_t|$, whose image $\Delta_j(X_{it})$ has rank at most $K_{\mathrm{tar}}\min(r_i, r_t)$ and satisfies $\|X_{it}\|_2^2 = \Tr(b_i b_t) \le \|b_i\|_\infty$, Cauchy--Schwarz and summing over all $q/K_{\mathrm{tar}}$ blocks give
+\[
+  \EE_U\sum_j \|\Delta_j(X_{it})\|_1 \le \sqrt{K_{\mathrm{tar}} r_i \|b_i\|_\infty} \le e^{-\ell\mu/8}.
+\]
+Restoring the coherent label matrix units via the triangle inequality costs at most $(\sum_i \sqrt{p_i})^2 \le N \le N_*$. Returning from $|\widetilde{\Psi}\rangle$ to $|\Psi\rangle$ costs at most $4\sqrt{2\xi} < 6\sqrt{\xi}$ in summed trace norm (since the projectors differ by at most $2\sqrt{2\xi}$ in trace norm and the direct sum of $\Delta_j$ is a difference of two channels). Hence some fixed unitary $U$ achieves summed trace error at most $E(n)$ for $|\Psi\rangle$.
+
+\emph{Uhlmann recovery.} Assuming $E(n) < 1$ (otherwise the bound is trivial), comparing the actual state on Alice's retained block, $E^\ell F$, and outcome register with the maximally mixed block tensored with the original reference and uniform outcome gives root fidelity at least $1 - E(n)/2$. Writing $s_j$ for the true outcome probabilities and $f_j$ for the conditional branch root fidelities, the joint root fidelity is $\sum_j \sqrt{s_j K_{\mathrm{tar}}/q}\,f_j$. For each outcome $j$, Uhlmann's theorem yields a Bob isometry (using only $j$, never the hidden index $i$) attaining fidelity $f_j$ against the Bell target tensored with a purification of $E^\ell F$; tracing out extra ancillas leaves Bell overlap at least $\sum_j s_j f_j^2 \ge \bigl(\sum_j \sqrt{s_j K_{\mathrm{tar}}/q}\,f_j\bigr)^2 \ge 1 - E(n)$. Minimax delivers the common protocol.
+\end{proof}
+
+\begin{corollary}[Explicit finite onset at observed score $2.16$]\label{cor:onset-216}
+In the adaptive protocol of Section~\ref{sec:adaptive} (Proposition~\ref{prop:general-thresholds}) with the Section~\ref{sec:finite-inputs} parameters at observed CHSH threshold $2.16$ ($4n$ arrivals, $D = 201$, $m_{\mathrm{blk}} = 2\cdot 10^{44}$, $\mu = 9\cdot 10^{-4}$), for every $n \ge 10^{160}$ the joint probability of acceptance and failure to distill $\lfloor 10^{-48} n \rfloor$ Bell pairs (asymptotic yield $2.5 \cdot 10^{-49}$ Bell pairs per arrival) is at most $\exp(-n / 10^{146})$.
+\end{corollary}
+
+\begin{proof}
+Replace $e^{-b_{\mathrm{comp}} n}$ in Proposition~\ref{prop:general-thresholds} by \eqref{eq:O} with $m = m_{\mathrm{blk}}$. With $D = 201$, $m_{\mathrm{blk}} = 2\cdot 10^{44}$, and $\mu = 9\cdot 10^{-4}$, we have $H_{\mathrm{out}} \le 1 + \ln 2 + m_{\mathrm{blk}}\ln(8D^2) < 3\cdot 10^{45}$ and $\ell = \lfloor n/m_{\mathrm{blk}} \rfloor \ge n/(4\cdot 10^{44})$, so $\ell\mu^2/(1024 H_{\mathrm{out}}^2) \ge n/10^{145}$ and $\ell\mu/8 \ge n/10^{49}$. Both the real-to-mock and mock-to-compound exponents ($n\eta_1^2/128$ and $n\eta_2^2/32$) in Section~\ref{sec:finite-inputs} exceed $n/10^{145}$. Bounding each binomial coefficient by $(4n+1)^{D^4-1}$ (as $m_{\mathrm{blk}}\ell \le n$) and multiplying by the balance factor $(4n+1)^2$, all polynomial factors are dominated by $(4n+1)^{4\cdot 10^9}$ since $2D^4 < 4\cdot 10^9$. For $n \ge 10^{160}$, monotonicity of $\ln(4n+1)/n$ and $\ln(4\cdot 10^{160}+1) < 400$ give $4\cdot 10^9 \ln(4n+1) \le n/10^{147}$. Summing the four terms (coefficients $1, 1, 6, 1$) gives total error at most $9\exp(-0.99 n / 10^{145}) \le \exp(-n/10^{146})$.
+\end{proof}
+
+\FloatBarrier
+
+% =========================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Ahm+26}
+R.~G.~Ahmed, S.~Bhalerao, S.~Lee, F.~Leditzky, D.~Leung, L.~Schaeffer, and G.~Smith, \emph{A depolarizing choir sings in Gaussian harmony}, preprint (2026); \url{https://arxiv.org/abs/2609.39747}
+
+\bibitem{AFB19}
+R.~Arnon-Friedman and J.-D.~Bancal, \emph{Device-independent certification of one-shot distillable entanglement}, New J.\ Phys.\ \textbf{21} (2019), 033010; \url{https://arxiv.org/abs/1712.09369}
+
+\bibitem{BCK13}
+J.~Barrett, R.~Colbeck, and A.~Kent, \emph{Memory attacks on device-independent quantum cryptography}, Phys.\ Rev.\ Lett.\ \textbf{110} (2013), 010503; \url{https://arxiv.org/abs/1201.4407}
+
+\bibitem{BDSW96}
+C.~H.~Bennett, D.~P.~DiVincenzo, J.~A.~Smolin, and W.~K.~Wootters, \emph{Mixed-state entanglement and quantum error correction}, Phys.\ Rev.\ A \textbf{54} (1996), 3824--3851; \url{https://arxiv.org/abs/quant-ph/9604024}
+
+\bibitem{BWB25}
+R.~Bhavsar, L.~Wooltorton, and J.~Bae, \emph{Composable framework for device-independent state certification}, PRX Quantum \textbf{6} (2025), 040356; \url{https://arxiv.org/abs/2505.06833}
+
+\bibitem{BBJ13}
+I.~Bjelakovi\'c, H.~Boche, and G.~Jan{\ss}en, \emph{Universal quantum state merging}, J.\ Math.\ Phys.\ \textbf{54} (2013), 032204; \url{https://arxiv.org/abs/1106.2850}
+
+\bibitem{BJ14}
+H.~Boche and G.~Jan{\ss}en, \emph{Resource cost results for one-way entanglement distillation and state merging of compound and arbitrarily varying quantum sources}, J.\ Math.\ Phys.\ \textbf{55} (2014), 082208; \url{https://arxiv.org/abs/1401.6063}
+
+\bibitem{Bra+13}
+C.~Branciard, D.~Rosset, Y.-C.~Liang, and N.~Gisin, \emph{Measurement-device-independent entanglement witnesses for all entangled quantum states}, Phys.\ Rev.\ Lett.\ \textbf{110} (2013), 060405; \url{https://arxiv.org/abs/1210.8037}
+
+\bibitem{Bus12}
+F.~Buscemi, \emph{All entangled quantum states are nonlocal}, Phys.\ Rev.\ Lett.\ \textbf{108} (2012), 200401; \mbox{\url{https://arxiv.org/abs/1106.6095}}
+
+\bibitem{CW26}
+M.~Can and M.~M.~Wilde, \emph{One-shot entanglement generation and distillation via Petz recovery and binary hypothesis testing}, preprint (2026); \url{https://arxiv.org/abs/2610.31501}
+
+\bibitem{CKR09}
+M.~Christandl, R.~K\"onig, and R.~Renner, \emph{Postselection technique for quantum channels with applications to quantum cryptography}, Phys.\ Rev.\ Lett.\ \textbf{102} (2009), 020504; \url{https://arxiv.org/abs/0809.3019}
+
+\bibitem{Dat26}
+N.~Datta, \emph{Universal state merging for almost i.i.d.\ states}, preprint (2026); \url{https://arxiv.org/abs/2611.32065}
+
+\bibitem{DM26}
+S.~Douglas and N.~Mghirbi, \emph{The price of precision: usable entanglement in nonlocal games and the geometry of groups}, Zenodo (2026); \url{https://doi.org/10.5281/zenodo.23753349}
+
+\bibitem{DFR20}
+F.~Dupuis, O.~Fawzi, and R.~Renner, \emph{Entropy accumulation}, Commun.\ Math.\ Phys.\ \textbf{379} (2020), 867--913; \url{https://arxiv.org/abs/1607.01796}
+
+\bibitem{Far+21}
+M.~Farkas, M.~Balanz\'o-Juand\'o, K.~{\L}ukanowski, J.~Ko{\l}ody\'nski, and A.~Ac\'in, \emph{Bell nonlocality is not sufficient for the security of standard device-independent quantum key distribution protocols}, Phys.\ Rev.\ Lett.\ \textbf{127} (2021), 050503; \url{https://arxiv.org/abs/2103.02639}
+
+\bibitem{HOW07}
+M.~Horodecki, J.~Oppenheim, and A.~Winter, \emph{Quantum state merging and negative information}, Commun.\ Math.\ Phys.\ \textbf{269} (2007), 107--136; \url{https://arxiv.org/abs/quant-ph/0512247}
+
+\bibitem{LRT26}
+L.~Lami, B.~Regula, and R.~Takagi, \emph{Universal quantum resource distillation via composite generalised quantum Stein's lemma}, preprint (2026); \url{https://arxiv.org/abs/2605.15174}
+
+\bibitem{LC19}
+G.~H.~Low and I.~L.~Chuang, \emph{Hamiltonian simulation by qubitization}, Quantum \textbf{3} (2019), 163; \mbox{\url{https://arxiv.org/abs/1610.06546}}
+
+\bibitem{MW05}
+C.~Marriott and J.~Watrous, \emph{Quantum Arthur--Merlin games}, Comput.\ Complexity \textbf{14} (2005), 122--152; \url{https://arxiv.org/abs/cs/0506068}
+
+\bibitem{Mas06}
+L.~Masanes, \emph{Asymptotic violation of Bell inequalities and distillability}, Phys.\ Rev.\ Lett.\ \textbf{97} (2006), 050503; \url{https://arxiv.org/abs/quant-ph/0512153}
+
+\bibitem{MD26}
+N.~Mghirbi and S.~Douglas, \emph{An explicit nonlocal game of quantum value one that needs exponential entanglement}, Zenodo (2026), v1.1.0; \url{https://doi.org/10.5281/zenodo.23878232} (superseding v1.0.0, Zenodo 23697255)
+
+\bibitem{PW25}
+A.~Philip and M.~M.~Wilde, \emph{Device-independent certification of multipartite distillable entanglement}, Phys.\ Rev.\ A \textbf{111} (2025), 012436; \url{https://doi.org/10.1103/PhysRevA.111.012436}
+
+\bibitem{PLOB17}
+S.~Pirandola, R.~Laurenza, C.~Ottaviani, and L.~Banchi, \emph{Fundamental limits of repeaterless quantum communications}, Nature Commun.\ \textbf{8} (2017), 15043; \url{https://arxiv.org/abs/1510.08863}
+
+\bibitem{Pol26}
+A.~M.~Polloreno, \emph{Superadditivity of entanglement distillation with limited forward classical communication}, preprint (2026); \url{https://arxiv.org/abs/2611.40660}
+
+\bibitem{Sek+18}
+P.~Sekatski, J.-D.~Bancal, S.~Wagner, and N.~Sangouard, \emph{Certifying the building blocks of quantum computers from Bell's theorem}, Phys.\ Rev.\ Lett.\ \textbf{121} (2018), 180505; \url{https://arxiv.org/abs/1802.02170}
+
+\bibitem{Tak+26}
+R.~Takagi, K.~Watanabe, T.~Matsuura, H.~Arai, and M.~Hayashi, \emph{Universal distillation of quantum entanglement}, preprint (2026); \url{https://arxiv.org/abs/2609.40215}
+
+\bibitem{Tan23}
+E.~Y.-Z.~Tan, \emph{Memory effects in device-dependent and device-independent cryptography}, preprint (2023); \url{https://arxiv.org/abs/2308.07869}
+
+\bibitem{Tir+26}
+S.~Tirone, F.~A.~Mele, V.~Giovannetti, and L.~Lami, \emph{Universal entanglement distillation}, preprint (2026); \url{https://arxiv.org/abs/2609.40080}
+
+\bibitem{VB14}
+T.~V\'ertesi and N.~Brunner, \emph{Disproving the Peres conjecture by showing Bell nonlocality from bound entanglement}, Nature Commun.\ \textbf{5} (2014), 5297; \url{https://arxiv.org/abs/1405.4502}
+
+\bibitem{Win16}
+A.~Winter, \emph{Tight uniform continuity bounds for quantum entropies: conditional entropy, relative entropy distance and energy constraints}, Commun.\ Math.\ Phys.\ \textbf{347} (2016), 291--313; \url{https://arxiv.org/abs/1507.07775}
+
+\bibitem{WBC24}
+L.~Wooltorton, P.~Brown, and R.~Colbeck, \emph{Device-independent quantum key distribution with arbitrarily small nonlocality}, Phys.\ Rev.\ Lett.\ \textbf{132} (2024), 210802; \url{https://arxiv.org/abs/2309.09650}
+
+\bibitem{Yu26a}
+Y.~Yu, \emph{The qubit depolarizing channel has positive quantum capacity whenever its Bloch contraction exceeds $1/\sqrt{2}$}, Zenodo (2026); \url{https://doi.org/10.5281/zenodo.25136214}
+
+\bibitem{Yu26b}
+Y.~Yu, \emph{The generalized amplitude-damping channel has positive quantum capacity if and only if the damping is below one half}, Zenodo (2026); \url{https://doi.org/10.5281/zenodo.25136807}
+
+\bibitem{Zha+20}
+Y.~Zhang, R.~Araiza~Bravo, V.~O.~Lorenz, and E.~Chitambar, \emph{Channel activation of CHSH nonlocality}, New J.\ Phys.\ \textbf{22} (2020), 043003; \url{https://arxiv.org/abs/1911.06349}
+
+\bibitem{Zha26a}
+Y.-X.~Zhang, \emph{Bell nonlocality of many copies of distillable states}, Zenodo (2026); \url{https://doi.org/10.5281/zenodo.25008994}
+
+\bibitem{Zha26b}
+Y.-X.~Zhang, \emph{Bell nonlocality does not imply distillable secret key}, Zenodo (2026); \url{https://doi.org/10.5281/zenodo.25155795}
+
+\bibitem{ZZM24}
+Y.~Zhu, X.~Zhang, and X.~Ma, \emph{Interplay among entanglement, measurement incompatibility, and nonlocality}, Quantum Sci.\ Technol.\ \textbf{9} (2024), 045008; \url{https://arxiv.org/abs/2303.08407}
+
+\end{thebibliography}
+
+\end{document}
