@@ -1,0 +1,124 @@
+version: v0.4
+project:
+  name: Dimension bounds for universal compression of two quantum reflections
+  description: >-
+    Lean proves the register-dimension part of Theorem 1.3. For each
+    integer L ≥ 1, two fixed Hermitian contractions in dimension
+    D = 2L+1 reproduce any pair of finite-dimensional reflections at
+    common contrast cos(π/(D+1)). One isometry into the register and
+    a finite environment gives both pullbacks. Conversely, a fixed
+    pair of Hermitian contractions reproducing all qubit reflection
+    pairs at contrast at least 1−ε requires D ≥ π/(4 arccos(1−ε)) for
+    0 < ε ≤ 1/64. This comparison concerns register size. Query
+    complexity and entanglement distillation are separate.
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [quant-ph, math.FA]
+  msc2020: [81P45, 47A20, 15A60]
+sources:
+- title: Every Strict CHSH Violation Certifies Linear-Rate One-Way Distillation for Memoryless Devices
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25166295
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25166295
+  relationship: formalizes
+  note: >-
+    Version 1.06, Theorem 1.3, Lemma 2.1 and Proposition 2.2,
+    lines 268–270 and 311–388. The comparison covers both dimension
+    bounds using explicit isometric channel realizations.
+- title: Proposed Experiment to Test Local Hidden-Variable Theories
+  authors: [John F. Clauser, Michael A. Horne, Abner Shimony, Richard A. Holt]
+  id: 10.1103/PhysRevLett.23.880
+  type: paper
+  location: https://doi.org/10.1103/PhysRevLett.23.880
+  relationship: background
+  note: Origin of the two-setting Bell inequality motivating the compression problem.
+- title: Positive functions on C*-algebras
+  authors: [W. Forrest Stinespring]
+  id: 10.1090/S0002-9939-1955-0069403-4
+  type: paper
+  location: https://doi.org/10.1090/S0002-9939-1955-0069403-4
+  relationship: background
+  note: The statement uses the finite isometric form directly. No representation theorem is assumed.
+- title: Normal Dilations and Extensions of Operators
+  authors: [Paul R. Halmos]
+  id: 10.1007/978-1-4613-8208-9_9
+  type: paper
+  location: https://doi.org/10.1007/978-1-4613-8208-9_9
+  relationship: background
+  note: >-
+    Reprinted in Selecta, pages 113–122. Background on dilation of
+    contractions. Lean constructs the two self-adjoint unitary dilations.
+related_formalizations:
+- id: lean/CHSHDistillation/Proofs/C01.lean
+  relationship: adapts
+  note: >-
+    The upper bound adapts the alternating path, sine weights and
+    isometry calculations from this supporting proof and its definitions
+    in lean/CHSHDistillation/Core/PathCompression.lean. They are private
+    in RegistrySolution. The converse uses a separate full-circle
+    argument starting from the actual pullbacks.
+status:
+  completeness: partial
+  scope: >-
+    ReflectionRegister.universal_dimension is the sole comparison.
+    RegistrySolution imports Mathlib alone. It proves the upper
+    construction and derives the spectral covering and dimension
+    obstruction without a supplied decomposition or covering hypothesis.
+    RegistryChallenge contains one comparison placeholder. The solution
+    and supporting library contain no open proofs or custom axioms.
+    The twelve supporting declarations are separate. Parts of c11
+    take explicit protocol and numerical grid inputs. Neither record
+    is used by the compared theorem.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    tool_setup: >-
+      Under the author's direction Google Gemini produced the supporting
+      library including the path calculation. OpenAI Codex adapted the
+      construction, proved the converse and assembled the comparison.
+      Separate OpenAI Codex and Google Gemini sessions independently
+      reviewed the statement and scope. No human review is claimed.
+fidelity:
+  divergences: >-
+    Lean specifies the channel by a finite isometry with discarded
+    environment. The converse tests only two-dimensional inputs and
+    allows both the channel and common contrast to vary with the pair.
+    Equatorial reflections test the full phase circle. The proof uses
+    the spectrum of the product of two dilations and integrates arc
+    indicators in place of counting Jordan blocks on a half-circle.
+    The comparison excludes general channel representation, coherent
+    circuit implementation, query bounds, the derived CHSH scaling
+    implication, distillation, memory examples and numerical witnesses.
+review:
+  status: agent-reviewed
+  reviewers:
+  - OpenAI Codex
+  - Google Gemini
+  notes: >-
+    Independent sessions checked the order of quantifiers, contraction
+    and reflection conditions, common isometry, contrast and dimension
+    constants against Section 2 of the paper.
+alignment:
+  namespace: ReflectionRegister
+  statements:
+  - source: >-
+      For every integer L ≥ 1 there exist two Hermitian contractions
+      B₀,B₁ on a complex register of dimension D = 2L+1 such that for
+      every finite dimension d and every pair A₀,A₁ of d-dimensional
+      Hermitian involutions there are a finite environment of size m
+      and an isometry V from the input to the register tensored with
+      that environment. Both identities V†(Bₓ ⊗ Iₘ)V = c Aₓ hold with
+      c = cos(π/(2L+2)). Conversely, fix any dimension D, two Hermitian
+      contractions there and 0 < ε ≤ 1/64. If for every qubit reflection
+      pair there are a real c ≥ 1−ε and a finite isometric realization
+      of both identities with that c, then D ≥ π/(4 arccos(1−ε)).
+      Each contraction B satisfies B† = B and I−B² is positive semidefinite.
+    lean: ReflectionRegister.universal_dimension
+    module: RegistryChallenge
+    status: proved

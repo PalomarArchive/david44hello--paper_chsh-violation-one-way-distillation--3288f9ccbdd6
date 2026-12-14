@@ -1,8 +1,0 @@
-SHA256 6c94dbf1e7b6d38f99785d8cfbfd6f98873b7ede273578ae1a8912db31c0cd78 compare_profiles.py
-SHA256 6bf44ce9c0df2991ccc72a286b04d171cb766c4418ce951a6b67fc08d98f11dd profile_decimal.out
-SHA256 1caf56b4b16a6489954942f5d24108c70399254ed83cb367d7b573f41f21b98e profile_rational.out
-SHA256 b1e7ad321b96ec33df4e87c0cd6e35094909466800d30930a122386526c0c675 profile_high_rational.out
-PASS missing, wrong key, displaced and reversed intervals
-PASS 135 nested enclosures above 1/500 minimum index 3
-PASS 145 nested enclosures above 1/1000 minimum index 0
-Exit status 0

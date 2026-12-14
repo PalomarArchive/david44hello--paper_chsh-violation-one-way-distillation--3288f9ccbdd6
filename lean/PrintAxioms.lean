@@ -1,0 +1,34 @@
+-- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
+module
+
+import CHSHDistillation
+import RegistrySolution
+
+#check @ReflectionRegister.universal_dimension
+#print axioms ReflectionRegister.universal_dimension
+
+#print axioms CHSHDistillation.c01_path_compression_and_pullback
+#print axioms CHSHDistillation.c02_compression_dimension_and_query_lower_bounds
+#print axioms CHSHDistillation.c03_flagged_bell_interface_and_gaussian_cone
+#print axioms CHSHDistillation.c04_uniform_oscillator_harmonic_and_entropy_bounds
+#print axioms CHSHDistillation.c05_paired_encoding_and_transfer_bounds
+#print axioms CHSHDistillation.c06_compound_and_adaptive_martingale_engine
+#print axioms CHSHDistillation.c07_explicit_outer_code_and_onset_216
+#print axioms CHSHDistillation.c08_fock_witnesses_degradation_and_radical_cancellation
+#print axioms CHSHDistillation.c09_private_memory_nogo_reflecting_walk
+#print axioms CHSHDistillation.c10_sublinear_memory_ideal_chsh_and_schmidt_bound
+#print axioms CHSHDistillation.c11_headline_theorems_synthesis
+#print axioms CHSHDistillation.c12_data_consistency_and_interface_witnesses
+
+#check @CHSHDistillation.c01_path_compression_and_pullback
+#check @CHSHDistillation.c02_compression_dimension_and_query_lower_bounds
+#check @CHSHDistillation.c03_flagged_bell_interface_and_gaussian_cone
+#check @CHSHDistillation.c04_uniform_oscillator_harmonic_and_entropy_bounds
+#check @CHSHDistillation.c05_paired_encoding_and_transfer_bounds
+#check @CHSHDistillation.c06_compound_and_adaptive_martingale_engine
+#check @CHSHDistillation.c07_explicit_outer_code_and_onset_216
+#check @CHSHDistillation.c08_fock_witnesses_degradation_and_radical_cancellation
+#check @CHSHDistillation.c09_private_memory_nogo_reflecting_walk
+#check @CHSHDistillation.c10_sublinear_memory_ideal_chsh_and_schmidt_bound
+#check @CHSHDistillation.c11_headline_theorems_synthesis
+#check @CHSHDistillation.c12_data_consistency_and_interface_witnesses

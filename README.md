@@ -1,37 +1,14 @@
-# Every Strict CHSH Violation Certifies Linear-Rate One-Way Distillation for Memoryless Devices
+# Dimension bounds for universal compression of two quantum reflections
 
-**Author:** Dave Goel  
-**Version:** v1.06 (December 13, 2026)  
-**Zenodo DOI (all versions):** [10.5281/zenodo.25166295](https://doi.org/10.5281/zenodo.25166295)  
+How small can a register be if the same two measurements must work for every input pair? The encoding can adapt to the input pair. The measurements on the register stay fixed.
 
-## Overview
+Lean proves both register-dimension bounds of [Theorem 1.3](https://doi.org/10.5281/zenodo.25166295). Each input reflection is a complex Hermitian matrix whose square is the identity. The register observables are Hermitian contractions. A single isometry into the register and an environment gives both pullbacks, each equal to the corresponding input times a common contrast.
 
-This repository accompanies the standalone preprint:
+* **Construction.** For every integer L ≥ 1, dimension D = 2L+1 achieves contrast cos(π/(D+1)) for every finite input dimension.
+* **Obstruction.** Even for qubit inputs alone, attaining contrast at least 1−ε for every pair requires D ≥ π/(4 arccos(1−ε)) when 0 < ε ≤ 1/64. The contrast may depend on the pair.
 
-> **Every Strict CHSH Violation Certifies Linear-Rate One-Way Distillation for Memoryless Devices**  
-> Dave Goel
+[Statement](lean/RegistryChallenge.lean) · [Proof](lean/RegistrySolution.lean) · [Guide](lean/WHAT_TO_READ.md) · [How to verify](lean/README.md)
 
-Every strict violation of the Clauser–Horne–Shimony–Holt (CHSH) inequality is known to certify two-way distillable entanglement for independent copies, yet adaptive non-i.i.d. rate bounds vanish across the weak-violation gap between 2 and roughly 2.2. For separated-site measurement devices whose effects on each arriving system are fixed by public classical history (with no hidden cross-round memory), we prove that every strict CHSH violation certifies linear-rate, strictly one-way (feedback-free) entanglement distillation against arbitrary correlated, sequentially adaptive finite-dimensional sources with no common dimension bound. We also establish matching $\Theta(\delta^{-1/2})$ dimension and query bounds for reflection compression at gap $\delta > 0$, certify explicit few-excitation witnesses inside the gap, and prove explicit private-memory attacks showing why forbidding hidden cross-round device memory is necessary.
+The comparison covers the finite isometric formulation. The circuit and query bounds, CHSH score implications and distillation protocol are separate. The [twelve supporting results](lean/CLAIM_MAP.tsv) include deductions conditional on protocol and grid inputs.
 
-## Contents
-
-- `paper/chsh_violation_one_way_distillation_v1.06.pdf` — Standalone preprint (32 pages, 3 figures, 3 tables).
-- `paper/chsh_violation_one_way_distillation_v1.06.tex` — Single-source self-contained LaTeX file compiling identically to the PDF above.
-- `evidence/` — Self-contained Python 3.11+ standard-library verification archive (`14` files + `SHA256SUMS`, zero external dependencies) certifying all `280` directed-interval Gaussian-channel enclosures (`{0,1}` and `{5,16}` Fock-pair witnesses) and polynomial/Bell-unit identities.
-
-## Deterministic Verification Replay
-
-From inside `evidence/` (Python 3.11+ standard library only; no external packages required):
-
-```sh
-sha256sum -c SHA256SUMS
-python3 -B compare_profiles.py --test
-python3 -B replay.py --test
-python3 -B verify_bell_compressor.py --test
-```
-
-See `evidence/README.md` for full details on each script and archived output file.
-
-## License
-
-All rights reserved.
+Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.

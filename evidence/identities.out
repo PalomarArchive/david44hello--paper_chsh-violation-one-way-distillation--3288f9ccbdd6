@@ -1,3 +1,0 @@
-SHA256 c3e85cf24d6edbe48d6db0af08a7e738efe855f339e19c2b75bcf239a9927ca1
-PASS paths L=1..128, I Z X Y flags on 16 matrix-unit pairs
-PASS wrong edge and Y sign rejected, d<2h control, tail and threshold bounds
